@@ -1,0 +1,165 @@
+import type { LucideIcon } from "lucide-react";
+import {
+  Baby,
+  Bone,
+  Brain,
+  BrainCircuit,
+  CalendarCheck,
+  Clock3,
+  Eye,
+  HeartHandshake,
+  HeartPulse,
+  Search,
+  ShieldCheck,
+  Stethoscope,
+  Video,
+} from "lucide-react";
+
+export type Department = {
+  name: string;
+  description: string;
+  icon: LucideIcon;
+  color: string;
+  count: string;
+};
+
+export type Feature = {
+  icon: LucideIcon;
+  title: string;
+  description: string;
+};
+
+export type Step = {
+  number: string;
+  icon: LucideIcon;
+  title: string;
+  description: string;
+};
+
+export const departments: Department[] = [
+  {
+    name: "Psychiatry",
+    description: "Psychiatric Care",
+    icon: Brain,
+    color: "bg-blue-50 text-blue-600",
+    count: "Psychiatrists",
+  },
+  {
+    name: "Cardiology",
+    description: "Heart & cardiovascular care",
+    icon: HeartPulse,
+    color: "bg-rose-50 text-rose-600",
+    count: "Heart specialists",
+  },
+  {
+    name: "Neurology",
+    description: "Brain & nervous system",
+    icon: BrainCircuit,
+    color: "bg-violet-50 text-violet-600",
+    count: "Neurology experts",
+  },
+  {
+    name: "Pediatrics",
+    description: "Healthcare for children",
+    icon: Baby,
+    color: "bg-amber-50 text-amber-600",
+    count: "Child specialists",
+  },
+  {
+    name: "Ophthalmology",
+    description: "Eye & vision care",
+    icon: Eye,
+    color: "bg-emerald-50 text-emerald-600",
+    count: "Eye specialists",
+  },
+  {
+    name: "General Medicine",
+    description: "Everyday health & wellness",
+    icon: Stethoscope,
+    color: "bg-sky-50 text-sky-600",
+    count: "General physicians",
+  },
+];
+
+export const features: Feature[] = [
+  {
+    icon: ShieldCheck,
+    title: "Verified Specialists",
+    description: "Find trusted medical professionals.",
+  },
+  {
+    icon: CalendarCheck,
+    title: "Easy Appointments",
+    description: "Book consultations in a few clicks.",
+  },
+  {
+    icon: Video,
+    title: "Flexible Consultations",
+    description: "Access convenient care options.",
+  },
+  {
+    icon: HeartHandshake,
+    title: "Patient First",
+    description: "Healthcare centered around you.",
+  },
+];
+
+export const steps: Step[] = [
+  {
+    number: "01",
+    icon: Search,
+    title: "Find Your Specialist",
+    description:
+      "Explore experienced specialists by department, location, and consultation fee.",
+  },
+  {
+    number: "02",
+    icon: CalendarCheck,
+    title: "Choose a Time",
+    description:
+      "Browse available schedules and select a consultation slot that works for you.",
+  },
+  {
+    number: "03",
+    icon: ShieldCheck,
+    title: "Confirm Your Booking",
+    description:
+      "Complete your secure payment and receive your appointment confirmation.",
+  },
+  {
+    number: "04",
+    icon: HeartPulse,
+    title: "Get the Care You Need",
+    description:
+      "Attend your appointment and keep track of your healthcare journey.",
+  },
+];
+
+export const trustItems = [
+  {
+    icon: ShieldCheck,
+    iconClassName: "bg-blue-100 text-[#0875F9]",
+    title: "Trusted Care",
+    description: "Verified professionals",
+  },
+  {
+    icon: Clock3,
+    iconClassName: "bg-teal-100 text-teal-600",
+    title: "Easy Booking",
+    description: "At your convenience",
+  },
+] as const;
+
+export const fadeUp = {
+  hidden: { opacity: 0, y: 28 },
+  visible: { opacity: 1, y: 0 },
+};
+
+export const stagger = {
+  hidden: {},
+  visible: {
+    transition: {
+      staggerChildren: 0.12,
+    },
+  },
+};

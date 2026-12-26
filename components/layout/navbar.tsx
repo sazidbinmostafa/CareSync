@@ -8,15 +8,12 @@ import { motion } from "motion/react";
 import {
   Activity,
   ArrowUpRight,
-  Baby,
-  Bone,
   Brain,
   BrainCircuit,
-  BrainOff,
   ChevronDown,
   HeartPulse,
   Menu,
-  Pill,
+  Stethoscope,
   UserRound,
 } from "lucide-react";
 
@@ -42,11 +39,11 @@ import {
 import { cn } from "@/lib/utils";
 
 const departmentLinks = [
-  { title: "Psychiatry", href: "/departments?category=psychiatry", icon: Brain },
-  { title: "Cardiology", href: "/departments?category=cardiology", icon: HeartPulse },
-  { title: "Dermatology", href: "/departments?category=dermatology", icon: Activity },
-  { title: "Neurology", href: "/departments?category=neurology", icon: BrainCircuit },
-  { title: "Medicine", href: "/departments?category=medicine", icon: Pill },
+  { title: "Psychiatry", href: "/departments?category=Psychiatry", icon: Brain },
+  { title: "Cardiology", href: "/departments?category=Cardiology", icon: HeartPulse },
+  { title: "Dermatology", href: "/departments?category=Dermatology", icon: Activity },
+  { title: "Neurology", href: "/departments?category=Neurology", icon: BrainCircuit },
+  { title: "General Medicine", href: "/departments?category=General Medicine", icon: Stethoscope },
 ] as const;
 
 const mainLinks = [
@@ -222,132 +219,133 @@ export default function Navbar() {
           </div>
 
           <div className="lg:hidden">
-          </div>
-          <Sheet>
-            <SheetTrigger
-              aria-label="Open navigation menu"
-              className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/15 bg-white/10 text-white transition hover:bg-white/20 outline-none focus-visible:ring-2 focus-visible:ring-teal-400"
-            >
-              <Menu size={23} />
-            </SheetTrigger>
+            <Sheet>
+              <SheetTrigger
+                aria-label="Open navigation menu"
+                className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/15 bg-white/10 text-white transition hover:bg-white/20 outline-none focus-visible:ring-2 focus-visible:ring-teal-400"
+              >
+                <Menu size={23} />
+              </SheetTrigger>
 
-            <SheetContent
-              side="right"
-              className="w-80 border-l border-blue-100 bg-white p-0 sm:w-95"
-            >
-              <SheetHeader className="border-b border-slate-100 p-6 text-left">
-                <SheetTitle className="text-[#09265C]">
-                  <span className="relative h-10 w-full flex items-center">
-                    <Image
-                      src="/logo/CareSync.png"
-                      alt="CareSync"
-                      fill
-                      sizes="144px"
-                      className="object-contain object-left"
-                    />
-                    <p className="text-black text-xl font-bold ml-14">Care<span className="text-[#08BFAF]">Sync</span></p>
-                  </span>
-                </SheetTitle>
-                <SheetDescription className="text-slate-500">
-                  Your Health. Our Priority.
-                </SheetDescription>
-              </SheetHeader>
+              <SheetContent
+                side="right"
+                className="w-80 border-l border-blue-100 bg-white p-0 sm:w-95"
+              >
+                <SheetHeader className="border-b border-slate-100 p-6 text-left">
+                  <SheetTitle className="text-[#09265C]">
+                    <span className="relative h-10 w-full flex items-center">
+                      <Image
+                        src="/logo/CareSync.png"
+                        alt="CareSync"
+                        fill
+                        sizes="144px"
+                        className="object-contain object-left"
+                      />
+                      <p className="text-black text-xl font-bold ml-14">Care<span className="text-[#08BFAF]">Sync</span></p>
+                    </span>
+                  </SheetTitle>
+                  <SheetDescription className="text-slate-500">
+                    Your Health. Our Priority.
+                  </SheetDescription>
+                </SheetHeader>
 
-              <div className="flex flex-col gap-6 overflow-y-auto p-6">
-                <div className="flex flex-col gap-2">
-                  <p className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-400">
-                    Main Menu
-                  </p>
+                <div className="flex flex-col gap-6 overflow-y-auto p-6">
+                  <div className="flex flex-col gap-2">
+                    <p className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-400">
+                      Main Menu
+                    </p>
 
-                  {mainLinks.map((link) => (
-                    <SheetClose
-                      key={link.href}
-                      nativeButton={false}
-                      render={
-                        <Link
-                          href={link.href}
-                          className={cn(
-                            "rounded-xl px-4 py-3 text-sm font-semibold transition",
-                            isActive(link.href)
-                              ? "bg-blue-50 text-[#0875F9]"
-                              : "text-slate-700 hover:bg-slate-50",
-                          )}
-                        />
-                      }
-                    >
-                      {link.title}
-                    </SheetClose>
-                  ))}
-                </div>
-
-                <div className="flex flex-col gap-2">
-                  <p className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-400">
-                    Departments
-                  </p>
-
-                  {departmentLinks.map((item) => {
-                    const Icon = item.icon;
-                    return (
+                    {mainLinks.map((link) => (
                       <SheetClose
-                        key={item.title}
+                        key={link.href}
                         nativeButton={false}
                         render={
                           <Link
-                            href={item.href}
-                            className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-blue-50 hover:text-[#0875F9]"
+                            href={link.href}
+                            className={cn(
+                              "rounded-xl px-4 py-3 text-sm font-semibold transition",
+                              isActive(link.href)
+                                ? "bg-blue-50 text-[#0875F9]"
+                                : "text-slate-700 hover:bg-slate-50",
+                            )}
                           />
                         }
                       >
-                        <Icon size={18} className="text-[#0875F9]" />
-                        {item.title}
+                        {link.title}
                       </SheetClose>
-                    );
-                  })}
+                    ))}
+                  </div>
 
-                  <SheetClose
-                    nativeButton={false}
-                    render={
-                      <Link
-                        href="/departments"
-                        className="mt-1 flex items-center justify-between rounded-xl bg-blue-50 px-3 py-3 text-sm font-semibold text-[#0875F9]"
-                      />
-                    }
-                  >
-                    <span>View All Departments</span>
-                    <ArrowUpRight size={16} />
-                  </SheetClose>
+                  <div className="flex flex-col gap-2">
+                    <p className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-400">
+                      Departments
+                    </p>
+
+                    {departmentLinks.map((item) => {
+                      const Icon = item.icon;
+                      return (
+                        <SheetClose
+                          key={item.title}
+                          nativeButton={false}
+                          render={
+                            <Link
+                              href={item.href}
+                              className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-blue-50 hover:text-[#0875F9]"
+                            />
+                          }
+                        >
+                          <Icon size={18} className="text-[#0875F9]" />
+                          {item.title}
+                        </SheetClose>
+                      );
+                    })}
+
+                    <SheetClose
+                      nativeButton={false}
+                      render={
+                        <Link
+                          href="/departments"
+                          className="mt-1 flex items-center justify-between rounded-xl bg-blue-50 px-3 py-3 text-sm font-semibold text-[#0875F9]"
+                        />
+                      }
+                    >
+                      <span>View All Departments</span>
+                      <ArrowUpRight size={16} />
+                    </SheetClose>
+                  </div>
+
+                  <div className="mt-auto flex flex-col gap-3 border-t border-slate-100 pt-6 md:hidden">
+                    <SheetClose
+                      nativeButton={false}
+                      render={
+                        <Link
+                          href="/login"
+                          className="inline-flex h-12 w-full items-center justify-center rounded-xl border border-blue-100 px-4 font-semibold text-[#09265C] transition hover:bg-slate-50"
+                        />
+                      }
+                    >
+                      <UserRound size={17} className="mr-2" />
+                      Sign In
+                    </SheetClose>
+
+                    <SheetClose
+                      nativeButton={false}
+                      render={
+                        <Link
+                          href="/register"
+                          className="inline-flex h-12 w-full items-center justify-center rounded-xl bg-linear-to-r from-[#0875F9] to-[#08BFAF] px-4 font-semibold text-white transition"
+                        />
+                      }
+                    >
+                      Get Started
+                      <ArrowUpRight size={17} className="ml-2" />
+                    </SheetClose>
+                  </div>
                 </div>
+              </SheetContent>
+            </Sheet>
 
-                <div className="mt-auto flex flex-col gap-3 border-t border-slate-100 pt-6 md:hidden">
-                  <SheetClose
-                    nativeButton={false}
-                    render={
-                      <Link
-                        href="/login"
-                        className="inline-flex h-12 w-full items-center justify-center rounded-xl border border-blue-100 px-4 font-semibold text-[#09265C] transition hover:bg-slate-50"
-                      />
-                    }
-                  >
-                    <UserRound size={17} className="mr-2" />
-                    Sign In
-                  </SheetClose>
-
-                  <SheetClose
-                    nativeButton={false}
-                    render={
-                      <Link
-                        href="/register"
-                        className="inline-flex h-12 w-full items-center justify-center rounded-xl bg-linear-to-r from-[#0875F9] to-[#08BFAF] px-4 font-semibold text-white transition"
-                      />
-                    }
-                  >
-                    Get Started
-                    <ArrowUpRight size={17} className="ml-2" />
-                  </SheetClose>
-                </div>
-              </div>
-            </SheetContent>
-          </Sheet>
+          </div>
         </div>
       </nav>
     </motion.header>
