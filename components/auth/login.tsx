@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { motion } from "motion/react";
 import {
   ArrowRight,
@@ -16,8 +17,8 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
+import { signIn, signOut } from "@/lib/auth-client";
 import { LoginBrandPanel } from "@/components/auth/login-brand-panel";
-import { LoginSuccess } from "@/components/auth/login-success";
 import type { LoginData } from "@/components/auth/login-data";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -25,6 +26,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
 export function Login() {
+  const router = useRouter();
   const [formData, setFormData] = useState<LoginData>({
     email: "",
     password: "",
@@ -34,7 +36,6 @@ export function Login() {
   const [rememberMe, setRememberMe] = useState(false);
   const [touched, setTouched] = useState<Record<string, boolean>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
 
   const updateField = (field: keyof LoginData, value: string) => {
     setFormData((previous) => ({ ...previous, [field]: value }));
@@ -61,28 +62,31 @@ export function Login() {
     setIsSubmitting(true);
 
     try {
-      // Temporary UI demonstration until Better Auth is connected.
-      await new Promise((resolve) => setTimeout(resolve, 900));
-
-      // Never log passwords or sensitive credentials.
-      console.log("CareSync Login Details:", {
+      const { data, error } = await signIn.email({
         email: formData.email.trim(),
+        password: formData.password,
         rememberMe,
-        loginAttemptAt: new Date().toISOString(),
       });
 
-      setIsLoggedIn(true);
-      toast.success("Login form submitted successfully!");
+      if (error) {
+        toast.error(error.message || "Unable to sign in. Please try again.");
+        return;
+      }
+
+      if (data?.user?.isBlocked) {
+        await signOut();
+        toast.error("Your account is blocked. Please contact support.");
+        return;
+      }
+
+      toast.success("Welcome back to CareSync!");
+      router.push("/");
     } catch {
       toast.error("Something went wrong. Please try again.");
     } finally {
       setIsSubmitting(false);
     }
   };
-
-  if (isLoggedIn) {
-    return <LoginSuccess onReset={() => setIsLoggedIn(false)} />;
-  }
 
   return (
     <main className="relative min-h-screen overflow-hidden bg-[#F7FAFF] px-4 pb-16 pt-28 sm:px-6 lg:pt-32">

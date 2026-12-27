@@ -6,9 +6,8 @@ export function Toaster(props: ToasterProps) {
   return (
     <Sonner
       theme="light"
-      position="top-right"
+      position="top-center"
       richColors
-      closeButton
       className="toaster group"
       {...props}
     />

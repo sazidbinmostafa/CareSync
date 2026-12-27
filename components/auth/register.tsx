@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
 import {
   ArrowRight,
@@ -18,8 +19,8 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
+import { signUp } from "@/lib/auth-client";
 import { RegisterBrandPanel } from "@/components/auth/register-brand-panel";
-import { RegisterSuccess } from "@/components/auth/register-success";
 import {
   passwordRules,
   roleOptions,
@@ -32,6 +33,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
 export function Register() {
+  const router = useRouter();
   const [role, setRole] = useState<UserRole>("patient");
   const [formData, setFormData] = useState<RegisterFormData>({
     name: "",
@@ -44,7 +46,6 @@ export function Register() {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [touched, setTouched] = useState<Record<string, boolean>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isRegistered, setIsRegistered] = useState(false);
 
   const updateField = (field: keyof RegisterFormData, value: string) => {
     setFormData((previous) => ({ ...previous, [field]: value }));
@@ -74,13 +75,6 @@ export function Register() {
     setTouched((previous) => ({ ...previous, [field]: true }));
   };
 
-  const resetForm = () => {
-    setIsRegistered(false);
-    setFormData({ name: "", email: "", password: "", confirmPassword: "" });
-    setTouched({});
-    setRole("patient");
-  };
-
   const handleRegister = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
@@ -99,29 +93,31 @@ export function Register() {
     setIsSubmitting(true);
 
     try {
-      // Temporary UI demonstration until Better Auth is connected.
-      await new Promise((resolve) => setTimeout(resolve, 900));
-
-      // Never log passwords or sensitive credentials.
-      console.log("CareSync Registration Details:", {
+      const { data, error } = await signUp.email({
         name: formData.name.trim(),
         email: formData.email.trim(),
+        password: formData.password,
         role,
-        registeredAt: new Date().toISOString(),
       });
 
-      setIsRegistered(true);
-      toast.success("Registration completed successfully!");
+      if (error) {
+        toast.error(error.message || "Unable to create your account. Please try again.");
+        return;
+      }
+
+      if (!data?.user) {
+        toast.error("Account creation failed. Please try again.");
+        return;
+      }
+
+      toast.success("Your CareSync account has been created!");
+      router.push("/");
     } catch {
       toast.error("Something went wrong. Please try again.");
     } finally {
       setIsSubmitting(false);
     }
   };
-
-  if (isRegistered) {
-    return <RegisterSuccess onReset={resetForm} />;
-  }
 
   return (
     <main className="relative min-h-screen overflow-hidden bg-[#F7FAFF] px-4 pb-16 pt-28 sm:px-6 lg:pt-32">
