@@ -41,9 +41,9 @@ export default function Footer({ year }: { year: number }) {
           initial="hidden"
           whileInView="visible"
           viewport={{ once: true, amount: 0.1 }}
-          className="grid gap-12 border-b border-white/10 py-16 sm:py-20 lg:grid-cols-[1.4fr_1fr_1fr_1fr]"
+          className="grid gap-12 border-b border-white/10 py-16 sm:py-20 lg:grid-cols-[1fr_2fr]"
         >
-          <motion.div variants={itemVariants}>
+          <motion.div variants={itemVariants} className="text-center lg:text-start">
             <Link
               href="/"
               aria-label="CareSync home"
@@ -59,12 +59,12 @@ export default function Footer({ year }: { year: number }) {
               <h3 className="text-white text-2xl font-bold">Care<span className="text-[#08BFAF]">Sync</span></h3>
             </Link>
 
-            <p className="mt-6 max-w-sm text-sm leading-7 text-blue-100/70">
+            <p className="mt-6 max-w-sm text-sm leading-7 text-blue-100/70 mx-auto lg:mx-0">
               Making healthcare more accessible, connected, and convenient. Find trusted
               specialists and manage your healthcare journey with confidence.
             </p>
 
-            <div className="mt-7 flex items-center gap-3">
+            <div className="mt-7 flex items-center gap-3 w-fit mx-auto lg:mx-0">
               <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-400/10 text-teal-300">
                 <HeartPulse className="h-5 w-5" />
               </div>
@@ -75,7 +75,7 @@ export default function Footer({ year }: { year: number }) {
             </div>
           </motion.div>
 
-          <div className="grid gap-12 border-b border-white/10 py-16 sm:py-20 sm:grid-cols-2 d:grid-cols-3">
+          <div className="grid gap-12 border-t lg:border-t-0 border-white/10 pt-16 sm:pt-20 sm:grid-cols-2 md:grid-cols-3">
             {footerLinkGroups.map((group) => (
               <motion.div key={group.title} variants={itemVariants}>
                 <h3 className="mb-6 text-sm font-bold tracking-wide text-white">{group.title}</h3>
@@ -127,23 +127,15 @@ export default function Footer({ year }: { year: number }) {
           </p>
 
           <div className="flex flex-wrap items-center justify-center gap-5">
-            {footerBottomLinks.map((link) => (
-              <Link
-                key={link.href + link.label}
-                href={link.href}
-                className="text-xs text-blue-100/50 transition-colors hover:text-white"
-              >
-                {link.label}
-              </Link>
-            ))}
-            <Link
-              href="/"
+            <a
+              target="_blank"
+              href="https://github.com/sazidbinmostafa"
               className="inline-flex items-center gap-1.5 text-xs font-medium text-blue-100/70 transition-colors hover:text-teal-300"
             >
               Made with
               <HeartPulse className="h-3.5 w-3.5 text-teal-300" />
               for better healthcare
-            </Link>
+            </a>
           </div>
         </div>
       </div>

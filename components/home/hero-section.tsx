@@ -43,7 +43,6 @@ export function HeroSection() {
             <br />
             <span className="relative inline-block text-[#0875F9]">
               Better living.
-              <span className="absolute -bottom-1 left-0 h-2 w-full rounded-full bg-[#08BFAF]/25" />
             </span>
           </motion.h1>
 
@@ -111,7 +110,7 @@ export function HeroSection() {
             <div className="absolute inset-0 bg-[radial-gradient(circle_at_75%_20%,rgba(8,191,175,0.20),transparent_35%)]" />
 
             <Image
-              src="/images/doctors/hero-doctor.svg"
+              src="/images/doctors/hero-doctor.png"
               alt="CareSync medical specialist"
               fill
               priority

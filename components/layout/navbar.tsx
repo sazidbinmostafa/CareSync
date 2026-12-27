@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { motion } from "motion/react";
 import {
   Activity,
@@ -126,23 +126,24 @@ export default function Navbar() {
 
 
           <DropdownMenu modal={false}>
-            <Link href="/departments">
-              <DropdownMenuTrigger
-                openOnHover
-                delay={120}
-                closeDelay={120}
-                className="group inline-flex items-center gap-1 py-2 text-sm font-medium text-blue-100/80 transition hover:text-white outline-none focus-visible:ring-2 focus-visible:ring-teal-400 focus-visible:ring-offset-4 focus-visible:ring-offset-[#09265C] data-popup-open:text-white cursor-pointer"
-              >
+
+            <DropdownMenuTrigger
+              openOnHover
+              delay={120}
+              closeDelay={120}
+              className="group inline-flex items-center gap-1 py-2 text-sm font-medium text-blue-100/80 transition hover:text-white outline-none focus-visible:ring-2 focus-visible:ring-teal-400 focus-visible:ring-offset-4 focus-visible:ring-offset-[#09265C] data-popup-open:text-white cursor-pointer"
+            ><Link href="/departments" className={linkClass("/departments")}>
                 Departments
+
                 {isActive("/departments") && (
                   <motion.span
                     layoutId="navbar-active"
                     className="absolute -bottom-0.75 left-0 h-0.5 w-full rounded-full bg-linear-to-r from-[#0875F9] to-[#08BFAF]"
                   />
                 )}
-                <ChevronDown size={15} className="transition-transform duration-200 group-data-popup-open:rotate-180" />
-              </DropdownMenuTrigger>
-            </Link>
+              </Link>
+              <ChevronDown size={15} className="transition-transform duration-200 group-data-popup-open:rotate-180" />
+            </DropdownMenuTrigger>
 
             <DropdownMenuContent
               align="start"
