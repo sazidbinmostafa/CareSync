@@ -48,7 +48,7 @@ const departmentLinks = [
 
 const mainLinks = [
   { title: "Home", href: "/" },
-  { title: "Find A Doctor", href: "/doctors" },
+  { title: "Find Specialists", href: "/doctors" },
   { title: "About", href: "/about" },
   { title: "Contact", href: "/contact" },
 ] as const;
