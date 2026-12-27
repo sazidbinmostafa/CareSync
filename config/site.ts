@@ -3,7 +3,7 @@ export const siteConfig = {
   tagline: "Your Health. Our Priority.",
   description:
     "CareSync connects patients with qualified medical specialists for discovery, booking, and secure online payments.",
-  url: "http://localhost:3000",
+  url: process.env.CLIENT_URL,
 };
 
 export type SiteConfig = typeof siteConfig;

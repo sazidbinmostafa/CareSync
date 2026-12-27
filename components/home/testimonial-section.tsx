@@ -27,8 +27,8 @@ export function TestimonialSection() {
             </p>
 
             <h2 className="mx-auto mt-5 max-w-2xl text-2xl font-bold leading-relaxed text-white sm:text-3xl">
-              �Healthcare feels better when finding the right care is simple, clear, and
-              convenient.�
+              “Healthcare feels better when finding the right care is simple, clear, and
+              convenient.”
             </h2>
 
             <p className="mx-auto mt-5 max-w-xl text-sm leading-7 text-blue-100/75">
@@ -38,7 +38,7 @@ export function TestimonialSection() {
 
             <div className="mt-8 flex items-center justify-center gap-2 text-sm font-semibold text-white">
               <Heart className="h-4 w-4 fill-teal-400 text-teal-400" />
-              CareSync � Your Health. Our Priority.
+              CareSync — Your Health. Our Priority.
             </div>
           </div>
         </motion.div>

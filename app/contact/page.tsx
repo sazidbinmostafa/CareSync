@@ -21,7 +21,7 @@ const contactCards = [
   {
     icon: Clock3,
     title: "Response",
-    detail: "We�ll get back to you soon",
+    detail: "We'll get back to you soon",
     note: "Support details can be expanded in Phase 2+.",
   },
 ];
@@ -31,8 +31,8 @@ export default function ContactPage() {
     <main className="bg-white">
       <PageIntro
         eyebrow="Contact"
-        title="We�re here to help."
-        description="Have a question about CareSync? Reach out and we�ll point you in the right direction."
+        title="We're here to help."
+        description="Have a question about CareSync? Reach out and we'll point you in the right direction."
         align="left"
         actions={
           <Button

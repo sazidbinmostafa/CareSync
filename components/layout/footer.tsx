@@ -7,7 +7,6 @@ import { ArrowRight, ArrowUpRight, HeartPulse } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import {
-  footerBottomLinks,
   footerHighlights,
   footerLinkGroups,
 } from "@/components/layout/footer-data";
@@ -123,7 +122,7 @@ export default function Footer({ year }: { year: number }) {
 
         <div className="flex flex-col items-center justify-between gap-5 py-7 text-center sm:flex-row sm:text-left">
           <p className="text-xs text-blue-100/50">
-            � {year} CareSync. All rights reserved.
+            © {year} CareSync. All rights reserved.
           </p>
 
           <div className="flex flex-wrap items-center justify-center gap-5">
