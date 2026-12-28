@@ -38,9 +38,9 @@ export default function Home() {
         <FeaturedDoctorsLoader />
       </Suspense>
       <DepartmentsSection />
-      <HowItWorksSection />
       <TrustMetricsSection />
       <TestimonialSection />
+      <HowItWorksSection />
       <FinalCtaSection />
     </main>
   );

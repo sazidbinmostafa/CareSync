@@ -19,7 +19,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { departments, fadeUp, stagger, trustItems } from "@/components/home/home-data";
+import { departments, fadeUp, stagger } from "@/components/home/home-data";
 
 export function HeroSection() {
   const router = useRouter();
@@ -126,25 +126,6 @@ export function HeroSection() {
             </Button>
           </motion.div>
 
-          <motion.div
-            variants={fadeUp}
-            className="mt-10 flex flex-wrap items-center gap-x-7 gap-y-4 border-t border-line-brand pt-7"
-          >
-            {trustItems.map((item) => {
-              const Icon = item.icon;
-              return (
-                <div key={item.title} className="flex items-center gap-2.5">
-                  <div className={`flex h-10 w-10 items-center justify-center rounded-full ${item.iconClassName}`}>
-                    <Icon className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <p className="text-sm font-bold text-ink">{item.title}</p>
-                    <p className="text-xs text-ink-body">{item.description}</p>
-                  </div>
-                </div>
-              );
-            })}
-          </motion.div>
         </motion.div>
 
         <motion.div

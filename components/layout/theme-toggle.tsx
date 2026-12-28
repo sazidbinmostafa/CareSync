@@ -2,17 +2,25 @@
 
 import { Moon, Sun } from "lucide-react";
 import { useTheme } from "next-themes";
+import { useSyncExternalStore } from "react";
 
 import { cn } from "@/lib/utils";
 
-function useMounted() {
-  // Avoid hydration mismatch for theme-dependent UI without setState-in-effect.
-  return typeof window !== "undefined";
+function emptySubscribe() {
+  return () => {};
+}
+
+function useIsMounted() {
+  return useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false,
+  );
 }
 
 export function ThemeToggle({ className }: { className?: string }) {
   const { resolvedTheme, setTheme } = useTheme();
-  const mounted = useMounted();
+  const mounted = useIsMounted();
   const isLight = mounted && resolvedTheme === "light";
 
   return (

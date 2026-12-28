@@ -10,11 +10,13 @@ import { fadeUp, stagger, steps } from "@/components/home/home-data";
 
 export function HowItWorksSection() {
   return (
-    <section id="how-it-works" className="relative scroll-mt-24 overflow-hidden bg-surface py-24 sm:py-28">
+    <section id="how-it-works" className="relative scroll-mt-24 overflow-hidden bg-surface pb-24 sm:pb-28">
       <div className="pointer-events-none absolute -right-32 top-0 h-80 w-80 rounded-full bg-teal-100/10 blur-3xl" />
       <div className="pointer-events-none absolute -left-32 bottom-0 h-80 w-80 rounded-full bg-blue-100/10 blur-3xl" />
 
       <div className="container relative mx-auto px-5 sm:px-8">
+        <h1 className="my-14 text-3xl font-bold tracking-tight text-ink sm:text-4xl text-center">
+            How It <span className="text-brand">works!</span></h1>
         <div className="grid items-center gap-16 lg:grid-cols-[0.8fr_1.2fr]">
           <motion.div
             initial="hidden"

@@ -65,49 +65,73 @@ export function BookingForm({ doctor }: { doctor: Doctor }) {
       animate={{ opacity: 1, y: 0 }}
       className="mx-auto grid max-w-5xl gap-8 lg:grid-cols-[0.9fr_1.1fr] lg:items-start"
     >
-      <Card className="rounded-3xl border-line bg-card py-0 shadow-sm dark:shadow-black/10">
-        <CardContent className="p-6 sm:p-8">
-          <div className="flex items-center gap-4">
-            <div className="relative size-20 shrink-0 overflow-hidden rounded-2xl border border-line-brand/60 bg-brand-soft">
-              <Image
-                src={doctor.image}
-                alt={doctor.name}
-                fill
-                sizes="80px"
-                className="object-cover object-top"
-              />
-            </div>
+      <Card className="overflow-hidden rounded-3xl border-line bg-card py-0 shadow-sm dark:shadow-black/10">
+        <CardContent className="p-0">
+          <div className="relative aspect-[4/3.8] overflow-hidden bg-linear-to-br from-brand-soft via-surface to-teal-soft">
+            <Image
+              src={doctor.image}
+              alt={doctor.name}
+              fill
+              sizes="(max-width: 1024px) 100vw, 40vw"
+              className="object-cover object-top"
+            />
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-linear-to-t from-black/20 to-transparent" />
+            {doctor.verified ? (
+              <span className="absolute left-4 top-4 inline-flex items-center gap-1.5 rounded-full bg-[#0875F9] px-3 py-1.5 text-xs font-semibold text-white shadow-lg shadow-blue-900/20">
+                <BadgeCheck className="size-3.5" />
+                Verified
+              </span>
+            ) : null}
+          </div>
+
+          <div className="flex flex-col gap-4 p-5 sm:p-6">
             <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-xl font-bold text-ink">{doctor.name}</h1>
-                {doctor.verified ? <BadgeCheck className="size-5 text-teal-ink" /> : null}
-              </div>
-              <p className="mt-1 text-sm font-medium text-brand">{doctor.specialty}</p>
-              <div className="mt-2 flex items-center gap-2 text-xs text-muted-foreground">
-                <Star className="size-3.5 fill-amber-400 text-amber-400" />
-                {doctor.rating} ({doctor.reviews} reviews) · {doctor.experienceYears}+ yrs
+              <h1 className="text-[1.75rem] font-bold leading-tight tracking-tight text-[#09265C] dark:text-foreground">
+                {doctor.name}
+              </h1>
+              <p className="mt-1.5 text-sm font-medium text-[#0875F9] dark:text-blue-300">
+                {doctor.specialty}
+              </p>
+
+              <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+                <span className="inline-flex items-center gap-1.5 font-semibold text-foreground">
+                  <Star className="size-4 fill-amber-400 text-amber-400" />
+                  {doctor.rating.toFixed(1)}
+                </span>
+                <span className="text-muted-foreground">({doctor.reviews} reviews)</span>
+                <span className="text-muted-foreground/60">?</span>
+                <span className="text-muted-foreground">{doctor.experienceYears}+ Years Exp.</span>
               </div>
             </div>
-          </div>
 
-          <div className="mt-6 space-y-3 border-t border-line pt-6 text-sm text-muted-foreground">
-            <p className="flex items-center gap-2">
-              <MapPin className="size-4 text-brand" />
-              {doctor.city}
-            </p>
-            <p className="flex items-center gap-2">
-              <CalendarClock className="size-4 text-brand-teal" />
-              Next available: {doctor.nextAvailable}
-            </p>
-          </div>
+            <div className="space-y-2.5 text-sm text-muted-foreground">
+              <p className="flex items-center gap-2.5">
+                <MapPin className="size-4 shrink-0 text-muted-foreground/80" />
+                <span className="truncate">{doctor.city}</span>
+              </p>
+              <p className="flex items-center gap-2.5">
+                <CalendarClock className="size-4 shrink-0 text-[#08BFAF]" />
+                <span>
+                  Next Available:{" "}
+                  <span className="font-medium text-teal-700 dark:text-teal-300">
+                    {doctor.nextAvailable}
+                  </span>
+                </span>
+              </p>
+            </div>
 
-          <div className="mt-6 rounded-2xl border border-line-brand/60 bg-brand-soft/50 p-5">
-            <p className="text-xs text-muted-foreground">Consultation fee</p>
-            <p className="mt-1 text-2xl font-bold text-ink">৳{doctor.fee.toLocaleString()}</p>
-            <p className="mt-2 flex items-center gap-2 text-xs text-muted-foreground">
-              <CreditCard className="size-3.5 text-brand" />
-              Instant payment step will be enabled with the backend.
-            </p>
+            <div className="mt-1 flex items-center justify-between gap-4 border-t border-line pt-4">
+              <div>
+                <p className="text-xs text-muted-foreground">Consultation fee</p>
+                <p className="text-2xl font-bold tracking-tight text-[#09265C] dark:text-foreground">
+                  ?{doctor.fee.toLocaleString()}
+                </p>
+              </div>
+              <p className="inline-flex max-w-44 items-center gap-2 rounded-xl border border-line-brand/60 bg-brand-soft/50 px-3 py-2 text-xs text-muted-foreground">
+                <CreditCard className="size-3.5 shrink-0 text-brand" />
+                <span>Instant payment after confirmation</span>
+              </p>
+            </div>
           </div>
         </CardContent>
       </Card>
