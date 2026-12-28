@@ -59,7 +59,7 @@ export function Register() {
   const passwordStrength = passwordChecks.filter(Boolean).length;
   const strengthLabel = strengthLabels[passwordStrength];
   const strengthColor =
-    passwordStrength >= 3 ? "text-teal-600" : "text-amber-600";
+    passwordStrength >= 3 ? "text-teal-ink" : "text-amber-600";
 
   const nameValid = formData.name.trim().length >= 2;
   const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email);
@@ -122,7 +122,7 @@ export function Register() {
   return (
     <main className="relative min-h-screen overflow-hidden bg-[#F7FAFF] px-4 pb-16 pt-28 sm:px-6 lg:pt-32">
       <div className="pointer-events-none absolute inset-0 overflow-hidden">
-        <div className="absolute -left-32 top-40 size-80 rounded-full bg-blue-200/30 blur-3xl" />
+        <div className="absolute -left-32 top-40 size-80 rounded-full bg-brand/15 dark:bg-brand/10 blur-3xl" />
         <div className="absolute -right-32 top-72 size-96 rounded-full bg-teal-200/25 blur-3xl" />
         <div className="absolute bottom-0 left-1/3 size-72 rounded-full bg-blue-100/40 blur-3xl" />
       </div>
@@ -136,25 +136,25 @@ export function Register() {
           transition={{ duration: 0.65, ease: "easeOut" }}
           className="mx-auto flex h-full w-full max-w-xl flex-col"
         >
-          <div className="flex h-full flex-col rounded-8 border border-slate-200/80 bg-white p-6 shadow-xl shadow-blue-950/5 sm:p-8 rounded-xl">
+          <div className="flex h-full flex-col rounded-8 border border-line/80 bg-card p-6 shadow-xl shadow-brand/5 sm:p-8 rounded-xl">
             <div className="mb-8 text-center lg:text-left">
-              <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-blue-100 bg-white px-4 py-2 text-xs font-semibold text-[#0875F9] shadow-sm">
+              <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-line-brand bg-card px-4 py-2 text-xs font-semibold text-brand shadow-sm">
                 <HeartPulse className="size-4" />
                 Your Health. Our Priority.
               </div>
 
-              <h2 className="text-3xl font-bold tracking-tight text-[#09265C] sm:text-4xl">
+              <h2 className="text-3xl font-bold tracking-tight text-ink sm:text-4xl">
                 Create your account
               </h2>
 
-              <p className="mt-3 text-sm leading-6 text-slate-500 sm:text-base">
+              <p className="mt-3 text-sm leading-6 text-muted-foreground sm:text-base">
                 Join CareSync and experience a smarter way to manage healthcare.
               </p>
             </div>
 
             <form onSubmit={handleRegister} className="flex-1 space-y-6">
               <div className="space-y-3">
-                <Label className="text-sm font-semibold text-[#09265C]">
+                <Label className="text-sm font-semibold text-ink">
                   Choose your account type
                 </Label>
 
@@ -173,16 +173,16 @@ export function Register() {
                         className={`relative overflow-hidden rounded-2xl border p-4 text-left transition-colors ${
                           selected
                             ? item.value === "patient"
-                              ? "border-[#0875F9] bg-blue-50 ring-2 ring-blue-100"
-                              : "border-[#08BFAF] bg-teal-50 ring-2 ring-teal-100"
-                            : "border-slate-200 bg-white hover:border-blue-200"
+                              ? "border-brand bg-brand-soft ring-2 ring-blue-100"
+                              : "border-[#08BFAF] bg-teal-soft ring-2 ring-teal-100"
+                            : "border-line bg-card hover:border-brand/30"
                         }`}
                       >
                         <div className="flex items-center justify-between">
                           <div
                             className={`flex h-10 w-10 items-center justify-center rounded-xl ${
                               item.value === "patient"
-                                ? "bg-blue-100 text-[#0875F9]"
+                                ? "bg-blue-100 text-brand"
                                 : "bg-teal-100 text-[#079E91]"
                             }`}
                           >
@@ -195,7 +195,7 @@ export function Register() {
                                 initial={{ scale: 0, rotate: -45 }}
                                 animate={{ scale: 1, rotate: 0 }}
                                 exit={{ scale: 0 }}
-                                className="flex h-6 w-6 items-center justify-center rounded-full bg-[#0875F9] text-white"
+                                className="flex h-6 w-6 items-center justify-center rounded-full bg-brand text-white"
                               >
                                 <Check className="h-4 w-4" />
                               </motion.div>
@@ -203,8 +203,8 @@ export function Register() {
                           </AnimatePresence>
                         </div>
 
-                        <p className="mt-3 text-sm font-bold text-[#09265C]">{item.title}</p>
-                        <p className="mt-1 text-xs leading-5 text-slate-500">{item.description}</p>
+                        <p className="mt-3 text-sm font-bold text-ink">{item.title}</p>
+                        <p className="mt-1 text-xs leading-5 text-muted-foreground">{item.description}</p>
                       </motion.button>
                     );
                   })}
@@ -217,7 +217,7 @@ export function Register() {
                       initial={{ opacity: 0, height: 0 }}
                       animate={{ opacity: 1, height: "auto" }}
                       exit={{ opacity: 0, height: 0 }}
-                      className="overflow-hidden rounded-xl bg-teal-50 px-4 py-3 text-xs leading-5 text-teal-800"
+                      className="overflow-hidden rounded-xl bg-teal-soft px-4 py-3 text-xs leading-5 text-teal-800"
                     >
                       Professional accounts require administrator verification before accessing
                       doctor-related features.
@@ -227,12 +227,12 @@ export function Register() {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="name" className="text-sm font-semibold text-slate-700">
+                <Label htmlFor="name" className="text-sm font-semibold text-foreground/85">
                   Full name
                 </Label>
 
                 <div className="relative">
-                  <UserRound className="absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
+                  <UserRound className="absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground/80" />
 
                   <Input
                     id="name"
@@ -242,7 +242,7 @@ export function Register() {
                     value={formData.name}
                     onChange={(event) => updateField("name", event.target.value)}
                     onBlur={() => handleBlur("name")}
-                    className="h-12 rounded-xl border-slate-200 pl-11 pr-10 focus-visible:border-[#0875F9] focus-visible:ring-[#0875F9]/20"
+                    className="h-12 rounded-xl border-line pl-11 pr-10 focus-visible:border-brand focus-visible:ring-[#0875F9]/20"
                   />
 
                   {formData.name.length > 0 ? (
@@ -262,12 +262,12 @@ export function Register() {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="email" className="text-sm font-semibold text-slate-700">
+                <Label htmlFor="email" className="text-sm font-semibold text-foreground/85">
                   Email address
                 </Label>
 
                 <div className="relative">
-                  <Mail className="absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
+                  <Mail className="absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground/80" />
 
                   <Input
                     id="email"
@@ -278,7 +278,7 @@ export function Register() {
                     value={formData.email}
                     onChange={(event) => updateField("email", event.target.value)}
                     onBlur={() => handleBlur("email")}
-                    className="h-12 rounded-xl border-slate-200 pl-11 pr-10 focus-visible:border-[#0875F9] focus-visible:ring-[#0875F9]/20"
+                    className="h-12 rounded-xl border-line pl-11 pr-10 focus-visible:border-brand focus-visible:ring-[#0875F9]/20"
                   />
 
                   {formData.email.length > 0 ? (
@@ -298,12 +298,12 @@ export function Register() {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="password" className="text-sm font-semibold text-slate-700">
+                <Label htmlFor="password" className="text-sm font-semibold text-foreground/85">
                   Password
                 </Label>
 
                 <div className="relative">
-                  <LockKeyhole className="absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
+                  <LockKeyhole className="absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground/80" />
 
                   <Input
                     id="password"
@@ -314,14 +314,14 @@ export function Register() {
                     value={formData.password}
                     onChange={(event) => updateField("password", event.target.value)}
                     onBlur={() => handleBlur("password")}
-                    className="h-12 rounded-xl border-slate-200 pl-11 pr-12 focus-visible:border-[#0875F9] focus-visible:ring-[#0875F9]/20"
+                    className="h-12 rounded-xl border-line pl-11 pr-12 focus-visible:border-brand focus-visible:ring-[#0875F9]/20"
                   />
 
                   <button
                     type="button"
                     onClick={() => setShowPassword((previous) => !previous)}
                     aria-label={showPassword ? "Hide password" : "Show password"}
-                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 transition-colors hover:text-[#0875F9]"
+                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-muted-foreground/80 transition-colors hover:text-brand"
                   >
                     {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
                   </button>
@@ -336,7 +336,7 @@ export function Register() {
                       className="overflow-hidden pt-2"
                     >
                       <div className="mb-2 flex items-center justify-between">
-                        <span className="text-xs font-medium text-slate-500">Password strength</span>
+                        <span className="text-xs font-medium text-muted-foreground">Password strength</span>
                         <span className={`text-xs font-semibold ${strengthColor}`}>
                           {strengthLabel}
                         </span>
@@ -363,12 +363,12 @@ export function Register() {
                             {passwordChecks[index] ? (
                               <CheckCircle2 className="size-3.5 shrink-0 text-teal-500" />
                             ) : (
-                              <div className="size-3.5 shrink-0 rounded-full border border-slate-300" />
+                              <div className="size-3.5 shrink-0 rounded-full border border-line" />
                             )}
 
                             <span
                               className={`text-[11px] ${
-                                passwordChecks[index] ? "text-teal-600" : "text-slate-400"
+                                passwordChecks[index] ? "text-teal-ink" : "text-muted-foreground/80"
                               }`}
                             >
                               {rule.label}
@@ -388,12 +388,12 @@ export function Register() {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="confirmPassword" className="text-sm font-semibold text-slate-700">
+                <Label htmlFor="confirmPassword" className="text-sm font-semibold text-foreground/85">
                   Confirm password
                 </Label>
 
                 <div className="relative">
-                  <LockKeyhole className="absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
+                  <LockKeyhole className="absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground/80" />
 
                   <Input
                     id="confirmPassword"
@@ -404,7 +404,7 @@ export function Register() {
                     value={formData.confirmPassword}
                     onChange={(event) => updateField("confirmPassword", event.target.value)}
                     onBlur={() => handleBlur("confirmPassword")}
-                    className="h-12 rounded-xl border-slate-200 pl-11 pr-12 focus-visible:border-[#0875F9] focus-visible:ring-[#0875F9]/20"
+                    className="h-12 rounded-xl border-line pl-11 pr-12 focus-visible:border-brand focus-visible:ring-[#0875F9]/20"
                   />
 
                   <button
@@ -413,7 +413,7 @@ export function Register() {
                     aria-label={
                       showConfirmPassword ? "Hide confirm password" : "Show confirm password"
                     }
-                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 transition-colors hover:text-[#0875F9]"
+                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-muted-foreground/80 transition-colors hover:text-brand"
                   >
                     {showConfirmPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
                   </button>
@@ -422,7 +422,7 @@ export function Register() {
                 {formData.confirmPassword.length > 0 ? (
                   <p
                     className={`flex items-center gap-1.5 text-xs ${
-                      passwordsMatch ? "text-teal-600" : "text-rose-500"
+                      passwordsMatch ? "text-teal-ink" : "text-rose-500"
                     }`}
                   >
                     {passwordsMatch ? (
@@ -439,13 +439,13 @@ export function Register() {
                 ) : null}
               </div>
 
-              <p className="text-xs leading-6 text-slate-500">
+              <p className="text-xs leading-6 text-muted-foreground">
                 By creating an account, you agree to our{" "}
-                <Link href="/terms" className="font-semibold text-[#0875F9] hover:underline">
+                <Link href="/terms" className="font-semibold text-brand hover:underline">
                   Terms of Service
                 </Link>{" "}
                 and{" "}
-                <Link href="/privacy" className="font-semibold text-[#0875F9] hover:underline">
+                <Link href="/privacy" className="font-semibold text-brand hover:underline">
                   Privacy Policy
                 </Link>
                 .
@@ -454,7 +454,7 @@ export function Register() {
               <Button
                 type="submit"
                 disabled={isSubmitting}
-                className="group h-12 w-full rounded-xl bg-[#0875F9] text-sm font-semibold text-white shadow-lg shadow-blue-500/20 transition-all hover:bg-[#0665DC] hover:shadow-blue-500/30 disabled:opacity-70"
+                className="group h-12 w-full rounded-xl bg-brand text-sm font-semibold text-white shadow-lg shadow-blue-500/20 transition-all hover:bg-brand-hover hover:shadow-blue-500/30 disabled:opacity-70"
               >
                 {isSubmitting ? (
                   <span className="flex items-center gap-2">
@@ -469,15 +469,15 @@ export function Register() {
                 )}
               </Button>
 
-              <p className="text-center text-sm text-slate-500">
+              <p className="text-center text-sm text-muted-foreground">
                 Already have an account?{" "}
-                <Link href="/login" className="font-bold text-[#0875F9] hover:underline">
+                <Link href="/login" className="font-bold text-brand hover:underline">
                   Sign in
                 </Link>
               </p>
             </form>
 
-            <div className="mt-auto flex items-center justify-center gap-2 border-t border-slate-100 pt-6 text-xs text-slate-400">
+            <div className="mt-auto flex items-center justify-center gap-2 border-t border-line pt-6 text-xs text-muted-foreground/80">
               <ShieldCheck className="size-4 text-teal-500" />
               Your information is handled with care.
             </div>

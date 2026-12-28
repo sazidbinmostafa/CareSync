@@ -5,7 +5,7 @@ import { Heart, MessageCircle } from "lucide-react";
 
 export function TestimonialSection() {
   return (
-    <section className="bg-white py-24 sm:py-28">
+    <section className="bg-card py-24 sm:py-28">
       <div className="container mx-auto px-5 sm:px-8">
         <motion.div
           initial={{ opacity: 0, y: 25 }}
@@ -14,11 +14,11 @@ export function TestimonialSection() {
           transition={{ duration: 0.6 }}
           className="relative mx-auto max-w-4xl overflow-hidden rounded-4xl bg-[#09265C] px-7 py-12 text-center shadow-2xl shadow-blue-950/10 sm:px-14 sm:py-16"
         >
-          <div className="pointer-events-none absolute -right-20 -top-24 h-72 w-72 rounded-full bg-blue-500/20 blur-3xl" />
+          <div className="pointer-events-none absolute -right-20 -top-24 h-72 w-72 rounded-full bg-brand-soft0/20 blur-3xl" />
           <div className="pointer-events-none absolute -bottom-32 -left-20 h-72 w-72 rounded-full bg-teal-400/20 blur-3xl" />
 
           <div className="relative">
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-white/10 text-teal-300">
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-card/10 text-teal-300">
               <MessageCircle className="h-7 w-7" />
             </div>
 

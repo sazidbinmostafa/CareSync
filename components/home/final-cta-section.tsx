@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 
 export function FinalCtaSection() {
   return (
-    <section className="bg-[#F4F9FF] px-5 py-20 sm:px-8 sm:py-24">
+    <section className="bg-surface px-5 py-20 sm:px-8 sm:py-24">
       <motion.div
         initial={{ opacity: 0, y: 25 }}
         whileInView={{ opacity: 1, y: 0 }}
@@ -16,8 +16,8 @@ export function FinalCtaSection() {
         transition={{ duration: 0.6 }}
         className="container relative mx-auto overflow-hidden rounded-3xl bg-linear-to-r from-[#0875F9] to-[#08AFAF] px-7 py-14 shadow-xl shadow-blue-900/10 sm:px-14 sm:py-16"
       >
-        <div className="pointer-events-none absolute -right-20 -top-32 h-80 w-80 rounded-full border-[45px] border-white/10" />
-        <div className="pointer-events-none absolute -bottom-40 right-[25%] h-80 w-80 rounded-full border-[45px] border-white/10" />
+        <div className="pointer-events-none absolute -right-20 -top-32 h-80 w-80 rounded-full border-45 border-white/10" />
+        <div className="pointer-events-none absolute -bottom-40 right-[25%] h-80 w-80 rounded-full border-45 border-white/10" />
 
         <div className="relative flex flex-col items-center justify-between gap-9 text-center lg:flex-row lg:text-left">
           <div className="max-w-2xl">

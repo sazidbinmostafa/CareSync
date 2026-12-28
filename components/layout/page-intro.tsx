@@ -19,19 +19,19 @@ export function PageIntro({
   actions,
 }: PageIntroProps) {
   return (
-    <section className="border-b border-blue-100/70 bg-linear-to-b from-[#F4F9FF] to-white">
+    <section className="border-b border-line-brand/70 bg-linear-to-b from-surface to-background">
       <div
         className={cn(
           "container mx-auto px-5 pb-14 pt-32 sm:px-8 sm:pb-16 sm:pt-36",
           align === "center" ? "text-center" : "text-left",
         )}
       >
-        <Badge className="rounded-full border border-blue-100 bg-white px-4 py-2 text-xs font-semibold text-[#0875F9] shadow-sm hover:bg-white">
+        <Badge className="rounded-full border border-line-brand bg-card px-4 py-2 text-xs font-semibold text-brand shadow-sm hover:bg-accent-soft">
           {eyebrow}
         </Badge>
         <h1
           className={cn(
-            "mt-6 text-4xl font-bold tracking-tight text-[#09265C] sm:text-5xl",
+            "mt-6 text-4xl font-bold tracking-tight text-ink sm:text-5xl",
             align === "center" ? "mx-auto max-w-3xl" : "max-w-3xl",
           )}
         >
@@ -39,7 +39,7 @@ export function PageIntro({
         </h1>
         <p
           className={cn(
-            "mt-5 max-w-2xl text-base leading-8 text-[#58768D] sm:text-lg",
+            "mt-5 max-w-2xl text-base leading-8 text-ink-body sm:text-lg",
             align === "center" ? "mx-auto" : "",
           )}
         >

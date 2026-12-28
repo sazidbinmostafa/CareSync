@@ -15,7 +15,7 @@ async function DepartmentsContent({ searchParams }: DepartmentsPageProps) {
   const selectedCategory = params.category?.toLowerCase();
 
   return (
-    <main className="bg-white">
+    <main className="bg-card">
       <PageIntro
         eyebrow="Departments"
         title="Explore medical specialties."
@@ -36,7 +36,7 @@ async function DepartmentsContent({ searchParams }: DepartmentsPageProps) {
               >
                 <Card
                   className={`h-full rounded-2xl py-0 shadow-sm transition-all duration-300 group-hover:-translate-y-1 group-hover:shadow-xl group-hover:shadow-blue-900/5 ${
-                    isSelected ? "border-[#0875F9]/40 bg-blue-50/40" : "border-slate-100 bg-white"
+                    isSelected ? "border-brand/40 bg-brand-soft/40" : "border-line bg-card"
                   }`}
                 >
                   <CardContent className="flex items-center gap-5 p-6">
@@ -44,13 +44,13 @@ async function DepartmentsContent({ searchParams }: DepartmentsPageProps) {
                       <Icon className="h-7 w-7" />
                     </div>
                     <div className="min-w-0 flex-1">
-                      <h2 className="font-semibold text-[#09265C] transition-colors group-hover:text-[#0875F9]">
+                      <h2 className="font-semibold text-ink transition-colors group-hover:text-brand">
                         {department.name}
                       </h2>
-                      <p className="mt-1 text-sm text-[#58768D]">{department.description}</p>
-                      <p className="mt-3 text-xs font-medium text-[#0875F9]">{department.count}</p>
+                      <p className="mt-1 text-sm text-ink-body">{department.description}</p>
+                      <p className="mt-3 text-xs font-medium text-brand">{department.count}</p>
                     </div>
-                    <ArrowUpRight className="h-5 w-5 shrink-0 text-slate-400 transition-colors group-hover:text-[#0875F9]" />
+                    <ArrowUpRight className="h-5 w-5 shrink-0 text-muted-foreground/80 transition-colors group-hover:text-brand" />
                   </CardContent>
                 </Card>
               </Link>
@@ -64,7 +64,7 @@ async function DepartmentsContent({ searchParams }: DepartmentsPageProps) {
 
 function DepartmentsPageFallback() {
   return (
-    <main className="bg-white">
+    <main className="bg-card">
       <PageIntro
         eyebrow="Departments"
         title="Explore medical specialties."
@@ -73,7 +73,7 @@ function DepartmentsPageFallback() {
       <section className="container mx-auto px-5 py-16 sm:px-8 sm:py-20">
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="h-28 animate-pulse rounded-2xl border border-slate-100 bg-slate-50" />
+            <div key={i} className="h-28 animate-pulse rounded-2xl border border-line bg-surface-soft" />
           ))}
         </div>
       </section>

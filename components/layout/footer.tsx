@@ -30,7 +30,7 @@ const itemVariants = {
 
 export default function Footer({ year }: { year: number }) {
   return (
-    <footer className="relative overflow-hidden bg-[#071F49] text-white">
+    <footer className="relative overflow-hidden bg-[#071F49] text-white dark:bg-[#040d1f]">
       <div className="pointer-events-none absolute -right-40 -top-40 h-96 w-96 rounded-full bg-blue-500/10 blur-3xl sm:h-112 sm:w-md" />
       <div className="pointer-events-none absolute -bottom-48 left-[20%] h-80 w-80 rounded-full bg-teal-400/10 blur-3xl sm:h-96 sm:w-96" />
 

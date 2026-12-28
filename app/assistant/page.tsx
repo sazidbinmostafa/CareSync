@@ -25,7 +25,7 @@ const highlights = [
 
 export default function AssistantPage() {
   return (
-    <main className="bg-white">
+    <main className="bg-card">
       <PageIntro
         eyebrow="AI Health Assistant"
         title="A helpful starting point for your care journey."
@@ -34,7 +34,7 @@ export default function AssistantPage() {
           <Button
             nativeButton={false}
             render={<Link href="/doctors" />}
-            className="h-11 rounded-xl bg-[#0875F9] px-6 text-white hover:bg-[#0666DD]"
+            className="h-11 rounded-xl bg-brand px-6 text-white hover:bg-brand-hover"
           >
             Find a Specialist
             <ArrowRight className="ml-2 h-4 w-4" />
@@ -47,13 +47,13 @@ export default function AssistantPage() {
           {highlights.map((item) => {
             const Icon = item.icon;
             return (
-              <Card key={item.title} className="rounded-2xl border-slate-100 py-0 shadow-sm">
+              <Card key={item.title} className="rounded-2xl border-line py-0 shadow-sm">
                 <CardContent className="p-6">
-                  <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#EEF6FF] text-[#0875F9]">
+                  <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-soft text-brand">
                     <Icon className="h-5 w-5" />
                   </div>
-                  <h2 className="mt-4 text-lg font-semibold text-[#09265C]">{item.title}</h2>
-                  <p className="mt-3 text-sm leading-7 text-[#58768D]">{item.description}</p>
+                  <h2 className="mt-4 text-lg font-semibold text-ink">{item.title}</h2>
+                  <p className="mt-3 text-sm leading-7 text-ink-body">{item.description}</p>
                 </CardContent>
               </Card>
             );

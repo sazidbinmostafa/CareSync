@@ -17,9 +17,9 @@ import { fadeUp, stagger, trustItems } from "@/components/home/home-data";
 
 export function HeroSection() {
   return (
-    <section className="relative isolate bg-[#F4F9FF]">
-      <div className="pointer-events-none absolute -left-40 top-20 h-96 w-96 rounded-full bg-blue-200/30 blur-3xl" />
-      <div className="pointer-events-none absolute -right-32 bottom-0 h-96 w-96 rounded-full bg-teal-200/30 blur-3xl" />
+    <section className="relative isolate bg-surface">
+      <div className="pointer-events-none absolute -left-40 top-20 h-96 w-96 rounded-full bg-brand/15 dark:bg-brand/10 blur-3xl" />
+      <div className="pointer-events-none absolute -right-32 bottom-0 h-96 w-96 rounded-full bg-brand-teal/15 blur-3xl" />
 
       <div className="container relative mx-auto grid min-h-170 items-center gap-12 px-5 pb-16 pt-32 sm:px-8 lg:grid-cols-[1.05fr_0.95fr] lg:gap-8 lg:pb-24 lg:pt-36">
         <motion.div
@@ -29,7 +29,7 @@ export function HeroSection() {
           className="z-10 max-w-2xl"
         >
           <motion.div variants={fadeUp}>
-            <Badge className="mb-7 rounded-full border border-blue-100 bg-white px-4 py-2 text-xs font-semibold text-[#0875F9] shadow-sm hover:bg-white">
+            <Badge className="mb-7 rounded-full border border-line-brand bg-card px-4 py-2 text-xs font-semibold text-brand shadow-sm hover:bg-accent-soft">
               <Sparkles className="mr-2 h-3.5 w-3.5" />
               Healthcare, made simpler
             </Badge>
@@ -37,18 +37,18 @@ export function HeroSection() {
 
           <motion.h1
             variants={fadeUp}
-            className="text-4xl font-bold leading-[1.15] tracking-tight text-[#09265C] sm:text-5xl lg:text-[64px]"
+            className="text-4xl font-bold leading-[1.15] tracking-tight text-ink sm:text-5xl lg:text-[64px]"
           >
             Better care.
             <br />
-            <span className="relative inline-block text-[#0875F9]">
+            <span className="relative inline-block text-brand">
               Better living.
             </span>
           </motion.h1>
 
           <motion.p
             variants={fadeUp}
-            className="mt-7 max-w-xl text-base leading-8 text-[#58768D] sm:text-lg"
+            className="mt-7 max-w-xl text-base leading-8 text-ink-body sm:text-lg"
           >
             Your health deserves attention you can trust. Discover verified
             specialists, book appointments effortlessly, and take control of
@@ -60,7 +60,7 @@ export function HeroSection() {
               nativeButton={false}
               render={<Link href="/doctors" />}
               size="lg"
-              className="h-13 rounded-xl bg-[#0875F9] px-7 text-base font-semibold text-white shadow-lg shadow-blue-500/20 transition-all hover:-translate-y-1 hover:bg-[#0666DD]"
+              className="h-13 rounded-xl bg-brand px-7 text-base font-semibold text-white shadow-lg shadow-blue-500/20 transition-all hover:-translate-y-1 hover:bg-brand-hover"
             >
               Find a Specialist
               <ArrowRight className="ml-2 h-5 w-5" />
@@ -71,7 +71,7 @@ export function HeroSection() {
               render={<Link href="/about" />}
               size="lg"
               variant="outline"
-              className="h-13 rounded-xl border-blue-200 bg-white px-7 text-base font-semibold text-[#09265C] hover:border-blue-300 hover:bg-blue-50 hover:text-[#09265C]"
+              className="h-13 rounded-xl border-line-brand bg-card px-7 text-base font-semibold text-ink hover:border-blue-300 hover:bg-brand-soft hover:text-ink"
             >
               Discover CareSync
             </Button>
@@ -79,7 +79,7 @@ export function HeroSection() {
 
           <motion.div
             variants={fadeUp}
-            className="mt-10 flex flex-wrap items-center gap-x-7 gap-y-4 border-t border-blue-100 pt-7"
+            className="mt-10 flex flex-wrap items-center gap-x-7 gap-y-4 border-t border-line-brand pt-7"
           >
             {trustItems.map((item) => {
               const Icon = item.icon;
@@ -89,8 +89,8 @@ export function HeroSection() {
                     <Icon className="h-5 w-5" />
                   </div>
                   <div>
-                    <p className="text-sm font-bold text-[#09265C]">{item.title}</p>
-                    <p className="text-xs text-[#58768D]">{item.description}</p>
+                    <p className="text-sm font-bold text-ink">{item.title}</p>
+                    <p className="text-xs text-ink-body">{item.description}</p>
                   </div>
                 </div>
               );
@@ -124,15 +124,15 @@ export function HeroSection() {
           <motion.div
             animate={{ y: [0, -10, 0] }}
             transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
-            className="absolute -left-3 top-[22%] z-30 hidden rounded-2xl border border-white/80 bg-white/95 p-4 shadow-xl shadow-blue-900/10 backdrop-blur sm:block"
+            className="absolute -left-3 top-[22%] z-30 hidden rounded-2xl border border-white/80 bg-background/95 p-4 shadow-xl shadow-brand/10 backdrop-blur sm:block"
           >
             <div className="flex items-center gap-3">
-              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-teal-50 text-teal-600">
+              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-teal-soft text-teal-ink">
                 <CalendarCheck className="h-5 w-5" />
               </div>
               <div>
-                <p className="text-xs text-[#58768D]">Appointment booking</p>
-                <p className="text-sm font-bold text-[#09265C]">Made simple</p>
+                <p className="text-xs text-ink-body">Appointment booking</p>
+                <p className="text-sm font-bold text-ink">Made simple</p>
               </div>
               <CheckCircle2 className="h-5 w-5 text-teal-500" />
             </div>
@@ -141,15 +141,15 @@ export function HeroSection() {
           <motion.div
             animate={{ y: [0, 9, 0] }}
             transition={{ duration: 4.5, repeat: Infinity, ease: "easeInOut", delay: 0.5 }}
-            className="absolute -right-2 bottom-[17%] z-30 hidden max-w-55 rounded-2xl border border-white/80 bg-white/95 p-4 shadow-xl shadow-blue-900/10 backdrop-blur sm:block"
+            className="absolute -right-2 bottom-[17%] z-30 hidden max-w-55 rounded-2xl border border-white/80 bg-background/95 p-4 shadow-xl shadow-brand/10 backdrop-blur sm:block"
           >
             <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-blue-50 text-[#0875F9]">
+              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-brand-soft text-brand">
                 <HeartPulse className="h-5 w-5" />
               </div>
               <div>
-                <p className="text-sm font-bold text-[#09265C]">Your health matters</p>
-                <p className="text-xs text-[#58768D]">Every step of the way</p>
+                <p className="text-sm font-bold text-ink">Your health matters</p>
+                <p className="text-xs text-ink-body">Every step of the way</p>
               </div>
             </div>
           </motion.div>

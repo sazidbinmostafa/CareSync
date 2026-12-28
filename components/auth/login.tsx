@@ -91,7 +91,7 @@ export function Login() {
   return (
     <main className="relative min-h-screen overflow-hidden bg-[#F7FAFF] px-4 pb-16 pt-28 sm:px-6 lg:pt-32">
       <div className="pointer-events-none absolute inset-0 overflow-hidden">
-        <div className="absolute -left-32 top-40 size-80 rounded-full bg-blue-200/30 blur-3xl" />
+        <div className="absolute -left-32 top-40 size-80 rounded-full bg-brand/15 dark:bg-brand/10 blur-3xl" />
         <div className="absolute -right-32 top-72 size-96 rounded-full bg-teal-200/25 blur-3xl" />
         <div className="absolute bottom-0 left-1/3 size-72 rounded-full bg-blue-100/40 blur-3xl" />
       </div>
@@ -105,30 +105,30 @@ export function Login() {
           transition={{ duration: 0.65, ease: "easeOut" }}
           className="mx-auto flex h-full w-full max-w-xl flex-col"
         >
-          <div className="flex h-full flex-col rounded-8 border border-slate-200/80 bg-white p-6 shadow-xl shadow-blue-950/5 sm:p-8 rounded-xl">
+          <div className="flex h-full flex-col rounded-8 border border-line/80 bg-card p-6 shadow-xl shadow-brand/5 sm:p-8 rounded-xl">
             <div className="mb-8 text-center lg:text-left">
-              <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-blue-100 bg-white px-4 py-2 text-xs font-semibold text-[#0875F9] shadow-sm">
+              <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-line-brand bg-card px-4 py-2 text-xs font-semibold text-brand shadow-sm">
                 <HeartPulse className="size-4" />
                 Your Health. Our Priority.
               </div>
 
-              <h2 className="text-3xl font-bold tracking-tight text-[#09265C] sm:text-4xl">
+              <h2 className="text-3xl font-bold tracking-tight text-ink sm:text-4xl">
                 Welcome back!
               </h2>
 
-              <p className="mt-3 text-sm leading-6 text-slate-500 sm:text-base">
+              <p className="mt-3 text-sm leading-6 text-muted-foreground sm:text-base">
                 Sign in to continue your CareSync experience.
               </p>
             </div>
 
             <form onSubmit={handleLogin} className="flex-1 space-y-6">
               <div className="space-y-2">
-                <Label htmlFor="email" className="text-sm font-semibold text-slate-700">
+                <Label htmlFor="email" className="text-sm font-semibold text-foreground/85">
                   Email address
                 </Label>
 
                 <div className="relative">
-                  <Mail className="absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
+                  <Mail className="absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground/80" />
 
                   <Input
                     id="email"
@@ -139,7 +139,7 @@ export function Login() {
                     value={formData.email}
                     onChange={(event) => updateField("email", event.target.value)}
                     onBlur={() => handleBlur("email")}
-                    className="h-12 rounded-xl border-slate-200 pl-11 pr-10 focus-visible:border-[#0875F9] focus-visible:ring-[#0875F9]/20"
+                    className="h-12 rounded-xl border-line pl-11 pr-10 focus-visible:border-brand focus-visible:ring-[#0875F9]/20"
                   />
 
                   {formData.email.length > 0 ? (
@@ -160,20 +160,20 @@ export function Login() {
 
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <Label htmlFor="password" className="text-sm font-semibold text-slate-700">
+                  <Label htmlFor="password" className="text-sm font-semibold text-foreground/85">
                     Password
                   </Label>
 
                   <Link
                     href="/forgot-password"
-                    className="text-xs font-semibold text-[#0875F9] transition-colors hover:text-[#0665DC] hover:underline"
+                    className="text-xs font-semibold text-brand transition-colors hover:text-brand-hover hover:underline"
                   >
                     Forgot password?
                   </Link>
                 </div>
 
                 <div className="relative">
-                  <LockKeyhole className="absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
+                  <LockKeyhole className="absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground/80" />
 
                   <Input
                     id="password"
@@ -184,14 +184,14 @@ export function Login() {
                     value={formData.password}
                     onChange={(event) => updateField("password", event.target.value)}
                     onBlur={() => handleBlur("password")}
-                    className="h-12 rounded-xl border-slate-200 pl-11 pr-12 focus-visible:border-[#0875F9] focus-visible:ring-[#0875F9]/20"
+                    className="h-12 rounded-xl border-line pl-11 pr-12 focus-visible:border-brand focus-visible:ring-[#0875F9]/20"
                   />
 
                   <button
                     type="button"
                     onClick={() => setShowPassword((previous) => !previous)}
                     aria-label={showPassword ? "Hide password" : "Show password"}
-                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 transition-colors hover:text-[#0875F9]"
+                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-muted-foreground/80 transition-colors hover:text-brand"
                   >
                     {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
                   </button>
@@ -210,12 +210,12 @@ export function Login() {
                   name="remember"
                   checked={rememberMe}
                   onCheckedChange={(checked) => setRememberMe(checked === true)}
-                  className="size-4 border-slate-300 data-[checked]:border-[#0875F9] data-[checked]:bg-[#0875F9]"
+                  className="size-4 border-line data-[checked]:border-brand data-[checked]:bg-brand"
                 />
 
                 <Label
                   htmlFor="remember"
-                  className="cursor-pointer text-sm font-medium text-slate-500"
+                  className="cursor-pointer text-sm font-medium text-muted-foreground"
                 >
                   Remember me
                 </Label>
@@ -224,7 +224,7 @@ export function Login() {
               <Button
                 type="submit"
                 disabled={isSubmitting}
-                className="group h-12 w-full rounded-xl bg-[#0875F9] text-sm font-semibold text-white shadow-lg shadow-blue-500/20 transition-all hover:bg-[#0665DC] hover:shadow-blue-500/30 disabled:opacity-70"
+                className="group h-12 w-full rounded-xl bg-brand text-sm font-semibold text-white shadow-lg shadow-blue-500/20 transition-all hover:bg-brand-hover hover:shadow-blue-500/30 disabled:opacity-70"
               >
                 {isSubmitting ? (
                   <span className="flex items-center gap-2">
@@ -239,15 +239,15 @@ export function Login() {
                 )}
               </Button>
 
-              <p className="text-center text-sm text-slate-500">
+              <p className="text-center text-sm text-muted-foreground">
                 Don&apos;t have an account?{" "}
-                <Link href="/register" className="font-bold text-[#0875F9] hover:underline">
+                <Link href="/register" className="font-bold text-brand hover:underline">
                   Create an account
                 </Link>
               </p>
             </form>
 
-            <div className="mt-auto flex items-center justify-center gap-2 border-t border-slate-100 pt-6 text-xs text-slate-400">
+            <div className="mt-auto flex items-center justify-center gap-2 border-t border-line pt-6 text-xs text-muted-foreground/80">
               <ShieldCheck className="size-4 text-teal-500" />
               Your information is protected with care.
             </div>

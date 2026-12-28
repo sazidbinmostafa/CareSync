@@ -2,7 +2,7 @@ import { PageIntro } from "@/components/layout/page-intro";
 
 export default function TermsPage() {
   return (
-    <main className="bg-white">
+    <main className="bg-card">
       <PageIntro
         eyebrow="Legal"
         title="Terms of Service"

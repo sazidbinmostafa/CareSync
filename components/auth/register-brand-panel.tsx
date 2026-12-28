@@ -16,10 +16,10 @@ export function RegisterBrandPanel() {
       <div className="relative flex h-full w-full flex-col justify-between gap-10 overflow-hidden rounded-8 bg-[#09265C] p-8 text-white shadow-2xl shadow-blue-950/15 xl:p-10 rounded-xl">
         <div className="pointer-events-none absolute -right-24 -top-24 size-72 rounded-full border-8.75 border-white/5" />
         <div className="pointer-events-none absolute -bottom-24 -left-20 size-64 rounded-full border-8.75 border-teal-400/10" />
-        <div className="pointer-events-none absolute -bottom-32 right-0 size-80 rounded-full bg-[#0875F9]/20 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-32 right-0 size-80 rounded-full bg-brand/20 blur-3xl" />
 
         <div className="relative z-10">
-          <div className="mb-10 flex size-14 items-center justify-center rounded-2xl bg-white/10 text-teal-300">
+          <div className="mb-10 flex size-14 items-center justify-center rounded-2xl bg-card/10 text-teal-300">
             <HeartPulse className="size-8" />
           </div>
 
@@ -48,7 +48,7 @@ export function RegisterBrandPanel() {
                 transition={{ delay: 0.35 + index * 0.12 }}
                 className="flex items-center gap-4"
               >
-                <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-white/10 text-teal-300">
+                <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-card/10 text-teal-300">
                   <Icon className="size-5" />
                 </div>
 

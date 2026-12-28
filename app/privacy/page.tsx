@@ -2,7 +2,7 @@ import { PageIntro } from "@/components/layout/page-intro";
 
 export default function PrivacyPage() {
   return (
-    <main className="bg-white">
+    <main className="bg-card">
       <PageIntro
         eyebrow="Legal"
         title="Privacy Policy"

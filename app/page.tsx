@@ -7,7 +7,7 @@ import { TestimonialSection } from "@/components/home/testimonial-section";
 
 export default function Home() {
   return (
-    <main className="overflow-hidden bg-white">
+    <main className="overflow-hidden bg-background">
       <HeroSection />
       <FeaturesStrip />
       <DepartmentsSection />
