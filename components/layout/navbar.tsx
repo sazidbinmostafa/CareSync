@@ -91,7 +91,8 @@ export default function Navbar() {
     | undefined;
   const role = user?.role ?? "patient";
   const dashboardHref = getDashboardHref(role);
-  const appointmentsHref = `${dashboardHref}?tab=${role === "operator" ? "queue" : "appointments"}`;
+  const appointmentsHref =
+    role === "operator" ? "/dashboard/operator/appointments" : `${dashboardHref}?tab=appointments`;
   const isAuthenticated = !!user;
 
   const isActive = (href: string) => {
