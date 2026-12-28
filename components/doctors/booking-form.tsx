@@ -74,7 +74,6 @@ export function BookingForm({ doctor }: { doctor: Doctor }) {
                 alt={doctor.name}
                 fill
                 sizes="80px"
-                unoptimized
                 className="object-cover object-top"
               />
             </div>

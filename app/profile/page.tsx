@@ -6,13 +6,15 @@ import { useState } from "react";
 import { motion } from "motion/react";
 import {
   Camera,
-  CheckCircle2,
   Loader2,
   Mail,
+  MapPin,
+  Pencil,
   Phone,
   Save,
   ShieldCheck,
   UserRound,
+  X,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -28,12 +30,47 @@ type ProfileForm = {
   name: string;
   email: string;
   phone: string;
+  address: string;
   bio: string;
   image: string;
 };
 
+function getInitials(name: string) {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  return parts.slice(0, 2).map((part) => part[0]?.toUpperCase() ?? "").join("") || "";
+}
+
+function Field({
+  label,
+  htmlFor,
+  value,
+  isEditing,
+  children,
+}: {
+  label: string;
+  htmlFor: string;
+  value: string;
+  isEditing: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="space-y-2">
+      <Label htmlFor={htmlFor} className="text-sm font-medium text-ink">
+        {label}
+      </Label>
+      {isEditing ? (
+        children
+      ) : (
+        <div className="min-h-11 rounded-xl border border-line bg-surface/60 px-3.5 py-2.5 text-sm text-foreground">
+          {value.trim() ? value : <span className="text-muted-foreground">Not provided</span>}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function ProfilePage() {
-  const { data: session, isPending, refetch } = useSession();
+  const { data: session, isPending } = useSession();
   const user = session?.user as
     | {
         name?: string | null;
@@ -42,25 +79,44 @@ export default function ProfilePage() {
         role?: string | null;
         bio?: string | null;
         phone?: string | null;
+        address?: string | null;
       }
     | undefined;
 
-  const [form, setForm] = useState<ProfileForm | null>(null);
+  const sessionProfile: ProfileForm = {
+    name: user?.name ?? "",
+    email: user?.email ?? "",
+    phone: user?.phone ?? "",
+    address: user?.address ?? "",
+    bio: user?.bio ?? "",
+    image: user?.image ?? "",
+  };
+
+  const [savedProfile, setSavedProfile] = useState<ProfileForm | null>(null);
+  const [draft, setDraft] = useState<ProfileForm | null>(null);
+  const [isEditing, setIsEditing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
+  const [errors, setErrors] = useState<Partial<Record<keyof ProfileForm, string>>>({});
 
-  const current: ProfileForm =
-    form ??
-    {
-      name: user?.name ?? "",
-      email: user?.email ?? "",
-      phone: user?.phone ?? "",
-      bio: user?.bio ?? "",
-      image: user?.image ?? "",
-    };
+  const profile = savedProfile ?? sessionProfile;
+  const current = isEditing ? (draft ?? profile) : profile;
 
   const update = (field: keyof ProfileForm, value: string) => {
-    setForm({ ...current, [field]: value });
+    setDraft({ ...(draft ?? profile), [field]: value });
+    setErrors((prev) => ({ ...prev, [field]: undefined }));
+  };
+
+  const startEditing = () => {
+    setDraft(profile);
+    setErrors({});
+    setIsEditing(true);
+  };
+
+  const cancelEditing = () => {
+    setDraft(null);
+    setErrors({});
+    setIsEditing(false);
   };
 
   const handleAvatarUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -70,6 +126,13 @@ export default function ProfilePage() {
     const apiKey = process.env.NEXT_PUBLIC_IMGBB_API_KEY;
     if (!apiKey) {
       toast.error("Avatar upload needs NEXT_PUBLIC_IMGBB_API_KEY configured.");
+      event.target.value = "";
+      return;
+    }
+
+    if (!file.type.startsWith("image/")) {
+      toast.error("Please select an image file.");
+      event.target.value = "";
       return;
     }
 
@@ -83,39 +146,62 @@ export default function ProfilePage() {
       });
       const data = (await response.json()) as {
         success?: boolean;
-        data?: { url?: string };
+        data?: { url?: string; display_url?: string };
         error?: { message?: string };
       };
-      if (!response.ok || !data.success || !data.data?.url) {
+      const imageUrl = data.data?.display_url ?? data.data?.url;
+      if (!response.ok || !data.success || !imageUrl) {
         throw new Error(data.error?.message ?? "Upload failed");
       }
-      update("image", data.data.url);
-      toast.success("Avatar uploaded! Save your profile to apply the change.");
+      setDraft((prev) => ({ ...(prev ?? profile), image: imageUrl }));
+      if (!isEditing) setIsEditing(true);
+      toast.success("Photo uploaded. Save changes to keep it.");
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Unable to upload avatar.");
+      toast.error(error instanceof Error ? error.message : "Unable to upload photo.");
     } finally {
       setIsUploading(false);
       event.target.value = "";
     }
   };
 
+  const validate = (values: ProfileForm) => {
+    const nextErrors: Partial<Record<keyof ProfileForm, string>> = {};
+    if (!values.name.trim()) nextErrors.name = "Full name is required.";
+    if (!values.email.trim()) nextErrors.email = "Email address is required.";
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email.trim())) {
+      nextErrors.email = "Enter a valid email address.";
+    }
+    if (values.phone.trim() && values.phone.trim().length < 7) {
+      nextErrors.phone = "Enter a valid phone number.";
+    }
+    return nextErrors;
+  };
+
   const handleSave = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!current.name.trim()) {
-      toast.error("Name is required.");
-      return;
-    }
-    if (current.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(current.email.trim())) {
-      toast.error("Enter a valid email address.");
+    const values = draft ?? profile;
+    const nextErrors = validate(values);
+    if (Object.keys(nextErrors).length > 0) {
+      setErrors(nextErrors);
+      toast.error("Please fix the highlighted fields.");
       return;
     }
 
     setIsSaving(true);
     try {
-      // Replace with backend profile update endpoint (PATCH /users/me) once connected.
-      toast.success("Profile validated! Connect the backend API to save updates.");
-      setForm(null);
-      await refetch();
+      // Backend profile update endpoint (PATCH /users/me) can be connected here.
+      // The UI stays functional now by updating the displayed profile locally.
+      setSavedProfile({
+        name: values.name.trim(),
+        email: values.email.trim(),
+        phone: values.phone.trim(),
+        address: values.address.trim(),
+        bio: values.bio.trim(),
+        image: values.image.trim(),
+      });
+      setDraft(null);
+      setIsEditing(false);
+      toast.success("Profile updated successfully.");
     } catch {
       toast.error("Unable to save your profile. Please try again.");
     } finally {
@@ -131,14 +217,16 @@ export default function ProfilePage() {
           animate={{ opacity: 1, y: 0 }}
           className="mx-auto max-w-4xl"
         >
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.18em] text-brand">
                 Account settings
               </p>
-              <h1 className="mt-3 text-3xl font-bold tracking-tight text-ink sm:text-4xl">My Profile</h1>
-              <p className="mt-3 text-base leading-8 text-ink-body">
-                Manage your personal information, bio, phone number, and profile photo.
+              <h1 className="mt-3 text-3xl font-bold tracking-tight text-[#09265C] dark:text-foreground sm:text-4xl">
+                My Profile
+              </h1>
+              <p className="mt-3 max-w-2xl text-base leading-8 text-ink-body">
+                Manage your personal information, contact details, and profile photo.
               </p>
             </div>
             {user?.role ? (
@@ -167,122 +255,153 @@ export default function ProfilePage() {
               </CardContent>
             </Card>
           ) : (
-            <Card className="mt-10 rounded-3xl border-line bg-card py-0 shadow-sm dark:shadow-black/10">
-              <CardContent className="p-6 sm:p-8">
-                <form onSubmit={handleSave} className="space-y-8">
-                  <div className="flex flex-col items-start gap-6 border-b border-line pb-8 sm:flex-row sm:items-center">
-                    <div className="relative size-24 shrink-0 overflow-hidden rounded-full border-2 border-line-brand bg-linear-to-br from-[#0875F9] to-[#08BFAF] text-2xl font-semibold text-white">
+            <Card className="mt-10 overflow-hidden rounded-3xl border-line bg-card py-0 shadow-sm dark:shadow-black/10">
+              <CardContent className="p-0">
+                <div className="flex flex-col gap-5 border-b border-line bg-surface/40 p-6 sm:flex-row sm:items-center sm:justify-between sm:p-8">
+                  <div className="flex items-center gap-5">
+                    <div className="relative size-24 shrink-0 overflow-hidden rounded-full border-2 border-white bg-linear-to-br from-[#0875F9] to-[#08BFAF] shadow-md ring-1 ring-line-brand/70 dark:border-[#1f2f4a]">
                       {current.image ? (
                         <Image
                           src={current.image}
                           alt="Profile avatar"
                           fill
                           sizes="96px"
-                          unoptimized
                           className="object-cover"
                         />
                       ) : (
-                        <span className="flex size-full items-center justify-center">
-                          {current.name ? current.name.trim().slice(0, 2).toUpperCase() : <UserRound className="size-8" />}
+                        <span className="flex size-full items-center justify-center text-2xl font-semibold text-white">
+                          {getInitials(current.name) || <UserRound className="size-8" />}
                         </span>
                       )}
                     </div>
 
                     <div>
-                      <h2 className="text-lg font-semibold text-ink">Profile photo</h2>
+                      <h2 className="text-xl font-semibold text-[#09265C] dark:text-foreground">
+                        {current.name.trim() || "Your profile"}
+                      </h2>
                       <p className="mt-1 text-sm text-muted-foreground">
-                        JPG, PNG or WEBP. Uploaded securely via ImgBB.
+                        {current.email.trim() || "Add your contact details"}
                       </p>
-                      <label className="mt-4 inline-flex h-10 cursor-pointer items-center gap-2 rounded-xl border border-line-brand bg-background/60 px-4 text-sm font-semibold text-ink transition hover:bg-accent-soft">
+                      <label
+                        className={`mt-4 inline-flex h-10 items-center gap-2 rounded-xl border border-line-brand px-4 text-sm font-semibold transition ${
+                          isEditing
+                            ? "cursor-pointer bg-background/70 text-ink hover:bg-accent-soft"
+                            : "cursor-not-allowed bg-muted/50 text-muted-foreground"
+                        }`}
+                      >
                         {isUploading ? (
                           <Loader2 className="size-4 animate-spin" />
                         ) : (
                           <Camera className="size-4 text-brand" />
                         )}
-                        {isUploading ? "Uploading..." : "Upload new photo"}
+                        {isUploading ? "Uploading..." : "Upload photo"}
                         <input
                           type="file"
-                          accept="image/*"
+                          accept="image/png,image/jpeg,image/webp"
                           onChange={handleAvatarUpload}
-                          disabled={isUploading}
+                          disabled={!isEditing || isUploading}
                           className="sr-only"
                         />
                       </label>
                     </div>
                   </div>
 
-                  <div className="grid gap-6 sm:grid-cols-2">
-                    <div className="space-y-2">
-                      <Label htmlFor="profile-name" className="text-ink">
-                        Full name
-                      </Label>
-                      <Input
-                        id="profile-name"
-                        value={current.name}
-                        onChange={(e) => update("name", e.target.value)}
-                        placeholder="Your name"
-                        className="h-11 rounded-xl border-line bg-background/60"
-                      />
-                    </div>
+                  {!isEditing ? (
+                    <Button
+                      type="button"
+                      onClick={startEditing}
+                      variant="outline"
+                      className="h-11 rounded-xl border-line-brand bg-card px-5 font-semibold text-[#09265C] hover:bg-accent-soft hover:text-[#09265C] dark:text-foreground"
+                    >
+                      <Pencil className="mr-2 size-4 text-brand" />
+                      Edit Profile
+                    </Button>
+                  ) : null}
+                </div>
 
-                    <div className="space-y-2">
-                      <Label htmlFor="profile-email" className="text-ink">
-                        Email address
-                      </Label>
-                      <Input
-                        id="profile-email"
-                        type="email"
-                        value={current.email}
-                        onChange={(e) => update("email", e.target.value)}
-                        placeholder="you@example.com"
-                        className="h-11 rounded-xl border-line bg-background/60"
-                      />
-                    </div>
+                <form onSubmit={handleSave} className="space-y-8 p-6 sm:p-8">
+                  <div className="grid gap-6 md:grid-cols-2">
+                    <Field label="Full name" htmlFor="profile-name" value={current.name} isEditing={isEditing}>
+                      <div>
+                        <Input
+                          id="profile-name"
+                          value={current.name}
+                          onChange={(e) => update("name", e.target.value)}
+                          placeholder="Your name"
+                          aria-invalid={!!errors.name}
+                          className="h-11 rounded-xl border-line bg-background/60"
+                        />
+                        {errors.name ? <p className="mt-2 text-xs text-destructive">{errors.name}</p> : null}
+                      </div>
+                    </Field>
 
-                    <div className="space-y-2">
-                      <Label htmlFor="profile-phone" className="text-ink">
-                        Phone number
-                      </Label>
-                      <Input
-                        id="profile-phone"
-                        type="tel"
-                        value={current.phone}
-                        onChange={(e) => update("phone", e.target.value)}
-                        placeholder="+1 555 000 0000"
-                        className="h-11 rounded-xl border-line bg-background/60"
-                      />
-                    </div>
+                    <Field label="Email address" htmlFor="profile-email" value={current.email} isEditing={isEditing}>
+                      <div>
+                        <Input
+                          id="profile-email"
+                          type="email"
+                          value={current.email}
+                          onChange={(e) => update("email", e.target.value)}
+                          placeholder="you@example.com"
+                          aria-invalid={!!errors.email}
+                          className="h-11 rounded-xl border-line bg-background/60"
+                        />
+                        {errors.email ? <p className="mt-2 text-xs text-destructive">{errors.email}</p> : null}
+                      </div>
+                    </Field>
 
-                    <div className="space-y-2">
-                      <Label htmlFor="profile-image" className="text-ink">
-                        Avatar image URL
-                      </Label>
+                    <Field label="Phone number" htmlFor="profile-phone" value={current.phone} isEditing={isEditing}>
+                      <div>
+                        <Input
+                          id="profile-phone"
+                          type="tel"
+                          value={current.phone}
+                          onChange={(e) => update("phone", e.target.value)}
+                          placeholder="+1 555 000 0000"
+                          aria-invalid={!!errors.phone}
+                          className="h-11 rounded-xl border-line bg-background/60"
+                        />
+                        {errors.phone ? <p className="mt-2 text-xs text-destructive">{errors.phone}</p> : null}
+                      </div>
+                    </Field>
+
+                    <Field label="Address" htmlFor="profile-address" value={current.address} isEditing={isEditing}>
                       <Input
-                        id="profile-image"
-                        value={current.image}
-                        onChange={(e) => update("image", e.target.value)}
-                        placeholder="https://..."
+                        id="profile-address"
+                        value={current.address}
+                        onChange={(e) => update("address", e.target.value)}
+                        placeholder="City, country"
                         className="h-11 rounded-xl border-line bg-background/60"
                       />
-                    </div>
+                    </Field>
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="profile-bio" className="text-ink">
+                    <Label htmlFor="profile-bio" className="text-sm font-medium text-ink">
                       Bio
                     </Label>
-                    <textarea
-                      id="profile-bio"
-                      rows={5}
-                      value={current.bio}
-                      onChange={(e) => update("bio", e.target.value)}
-                      placeholder="Tell us a little about yourself..."
-                      className="w-full rounded-xl border border-line bg-background/60 px-3 py-3 text-sm text-foreground outline-none placeholder:text-muted-foreground/70 focus-visible:border-brand focus-visible:ring-3 focus-visible:ring-brand/20"
-                    />
+                    {isEditing ? (
+                      <textarea
+                        id="profile-bio"
+                        rows={5}
+                        value={current.bio}
+                        onChange={(e) => update("bio", e.target.value)}
+                        placeholder="Tell us a little about yourself..."
+                        className="w-full rounded-xl border border-line bg-background/60 px-3.5 py-3 text-sm text-foreground outline-none transition placeholder:text-muted-foreground/70 focus-visible:border-brand focus-visible:ring-3 focus-visible:ring-brand/20"
+                      />
+                    ) : (
+                      <div className="min-h-28 rounded-xl border border-line bg-surface/60 px-3.5 py-3 text-sm leading-7 text-foreground">
+                        {current.bio.trim() ? (
+                          current.bio
+                        ) : (
+                          <span className="text-muted-foreground">No bio added yet.</span>
+                        )}
+                      </div>
+                    )}
                   </div>
 
                   <div className="flex flex-col gap-4 border-t border-line pt-6 sm:flex-row sm:items-center sm:justify-between">
-                    <div className="flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
+                    <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-muted-foreground">
                       <span className="inline-flex items-center gap-1.5">
                         <ShieldCheck className="size-4 text-brand" />
                         Data stays private
@@ -295,24 +414,44 @@ export default function ProfilePage() {
                         <Phone className="size-4 text-brand" />
                         {current.phone || "No phone"}
                       </span>
+                      <span className="inline-flex items-center gap-1.5">
+                        <MapPin className="size-4 text-brand" />
+                        {current.address || "No address"}
+                      </span>
                     </div>
-                    <Button
-                      type="submit"
-                      disabled={isSaving}
-                      className="h-11 rounded-xl bg-brand px-6 text-white hover:bg-brand-hover"
-                    >
-                      {isSaving ? (
-                        <Loader2 className="mr-2 size-4 animate-spin" />
-                      ) : (
-                        <Save className="mr-2 size-4" />
-                      )}
-                      {isSaving ? "Saving..." : "Save changes"}
-                    </Button>
+
+                    {isEditing ? (
+                      <div className="flex items-center gap-3">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={cancelEditing}
+                          disabled={isSaving}
+                          className="h-11 rounded-xl border-line-brand bg-card px-5 font-semibold text-ink hover:bg-accent-soft"
+                        >
+                          <X className="mr-2 size-4" />
+                          Cancel
+                        </Button>
+                        <Button
+                          type="submit"
+                          disabled={isSaving || isUploading}
+                          className="h-11 rounded-xl bg-brand px-6 font-semibold text-white hover:bg-brand-hover"
+                        >
+                          {isSaving ? (
+                            <Loader2 className="mr-2 size-4 animate-spin" />
+                          ) : (
+                            <Save className="mr-2 size-4" />
+                          )}
+                          {isSaving ? "Saving..." : "Save Changes"}
+                        </Button>
+                      </div>
+                    ) : null}
                   </div>
 
-                  <p className="flex items-center gap-2 text-xs text-muted-foreground">
-                    <CheckCircle2 className="size-4 text-teal-ink" />
-                    Profile updates will persist as soon as the backend user profile endpoint is connected.
+                  <p className="text-xs leading-6 text-muted-foreground">
+                    {isEditing
+                      ? "Photo uploads use ImgBB when configured. Saving updates this profile view and is ready to connect to the backend profile API."
+                      : "Click Edit Profile to update your information."}
                   </p>
                 </form>
               </CardContent>

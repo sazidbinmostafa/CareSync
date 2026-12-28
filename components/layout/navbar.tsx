@@ -20,7 +20,6 @@ import {
   Menu,
   Settings,
   Stethoscope,
-  UserRound,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -253,7 +252,6 @@ export default function Navbar() {
                         alt={user.name ?? "User avatar"}
                         fill
                         sizes="36px"
-                        unoptimized
                         className="object-cover"
                       />
                     ) : (
