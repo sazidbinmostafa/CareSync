@@ -10,7 +10,7 @@ import { fadeUp, stagger, steps } from "@/components/home/home-data";
 
 export function HowItWorksSection() {
   return (
-    <section className="relative overflow-hidden bg-surface py-24 sm:py-28">
+    <section id="how-it-works" className="relative scroll-mt-24 overflow-hidden bg-surface py-24 sm:py-28">
       <div className="pointer-events-none absolute -right-32 top-0 h-80 w-80 rounded-full bg-teal-100/10 blur-3xl" />
       <div className="pointer-events-none absolute -left-32 bottom-0 h-80 w-80 rounded-full bg-blue-100/10 blur-3xl" />
 
@@ -36,8 +36,7 @@ export function HowItWorksSection() {
             </motion.h2>
 
             <motion.p variants={fadeUp} className="mt-6 max-w-lg leading-8 text-ink-body">
-              Getting the care you need should not be complicated. CareSync brings specialist
-              discovery, appointment scheduling, and payment together in one simple experience.
+              Getting the care you need should not be complicated. CareSync brings specialist discovery, slot selection, secure payment, and consultation together in one simple experience.
             </motion.p>
 
             <motion.div variants={fadeUp} className="mt-8">
@@ -47,7 +46,7 @@ export function HowItWorksSection() {
                 size="lg"
                 className="h-12 rounded-xl bg-brand px-6 font-semibold text-white shadow-lg shadow-blue-500/20 hover:bg-brand-hover"
               >
-                Get Started
+                Find a Doctor
                 <ArrowRight className="ml-2 h-4 w-4" />
               </Button>
             </motion.div>

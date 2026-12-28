@@ -21,7 +21,7 @@ export function DepartmentsSection() {
           className="mx-auto mb-14 max-w-2xl text-center"
         >
           <motion.div variants={fadeUp}>
-            <Badge className="rounded-full bg-teal-soft px-4 py-2 text-xs font-semibold text-teal-700 hover:bg-teal-soft">
+            <Badge className="rounded-full bg-teal-soft px-4 py-2 text-xs font-semibold text-teal-ink hover:bg-teal-soft">
               EXPLORE SPECIALTIES
             </Badge>
           </motion.div>
@@ -57,10 +57,10 @@ export function DepartmentsSection() {
                 transition={{ duration: 0.25 }}
               >
                 <Link
-                  href={`/doctors?department=${encodeURIComponent(department.name)}`}
+                  href={`/doctors?specialty=${encodeURIComponent(department.name)}`}
                   className="group block h-full"
                 >
-                  <Card className="h-full rounded-2xl border border-line bg-card py-0 shadow-sm transition-all duration-300 group-hover:border-line-brand group-hover:shadow-xl group-hover:shadow-blue-900/5">
+                  <Card className="h-full rounded-2xl border border-line bg-card py-0 shadow-sm transition-all duration-300 group-hover:border-line-brand group-hover:shadow-xl group-hover:shadow-brand/5 dark:shadow-black/10">
                     <CardContent className="flex items-center gap-5 p-6">
                       <div
                         className={`flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl ${department.color} transition-transform duration-300 group-hover:scale-110`}

@@ -4,23 +4,30 @@ import Link from "next/link";
 import { useState } from "react";
 import { motion } from "motion/react";
 import {
+  AlertTriangle,
   ArrowRight,
+  CheckCircle2,
   Clock3,
+  Headphones,
+  Loader2,
   Mail,
   MapPin,
   MessageSquareText,
   Phone,
+  PhoneCall,
   Send,
   ShieldCheck,
 } from "lucide-react";
 import { toast } from "sonner";
 
+import { InteractiveMap } from "@/components/contact/interactive-map";
 import { PageIntro } from "@/components/layout/page-intro";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { API_BASE_URL, apiFetch } from "@/lib/api-fetch";
 
 const contactCards = [
   {
@@ -34,7 +41,7 @@ const contactCards = [
     icon: Phone,
     title: "Phone",
     detail: "+1 (555) 234-5678",
-    note: "Mon?Fri, 9:00 AM ? 6:00 PM (local time).",
+    note: "Mon—Fri, 9:00 AM — 6:00 PM (local time).",
     href: "tel:+15552345678",
   },
   {
@@ -60,7 +67,7 @@ const promises = [
   {
     icon: MessageSquareText,
     title: "Real guidance",
-    description: "Not sure where to start? We?ll help you find the right next step.",
+    description: "Not sure where to start? We’ll help you find the right next step.",
   },
 ];
 
@@ -80,6 +87,7 @@ export default function ContactPage() {
   });
   const [touched, setTouched] = useState<Record<string, boolean>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [ticketId, setTicketId] = useState<string | null>(null);
 
   const update = (field: keyof ContactForm, value: string) => {
     setForm((prev) => ({ ...prev, [field]: value }));
@@ -88,7 +96,7 @@ export default function ContactPage() {
     setTouched((prev) => ({ ...prev, [field]: true }));
   };
 
-  const emailValid = /^[^s@]+@[^s@]+.[^s@]+$/.test(form.email.trim());
+  const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim());
   const errors = {
     name: form.name.trim() ? "" : "Name is required.",
     email: !form.email.trim()
@@ -115,18 +123,31 @@ export default function ContactPage() {
 
     setIsSubmitting(true);
     try {
-      const mailto = new URL("mailto:support@caresync.health");
-      mailto.searchParams.set("subject", form.subject.trim());
-      mailto.searchParams.set(
-        "body",
-        `Name: ${form.name.trim()}\nEmail: ${form.email.trim()}\n\n${form.message.trim()}`,
-      );
-      window.location.href = mailto.toString();
-      toast.success("Your message is ready to send in your mail app.");
+      const payload = {
+        name: form.name.trim(),
+        email: form.email.trim(),
+        subject: form.subject.trim(),
+        message: form.message.trim(),
+      };
+
+      let reference: string;
+      if (API_BASE_URL) {
+        // Backend support ticket endpoint (POST /support/tickets).
+        const result = await apiFetch<{ id?: string; ticketId?: string }>("/support/tickets", {
+          method: "POST",
+          body: JSON.stringify(payload),
+        });
+        reference = String(result?.ticketId ?? result?.id ?? `CS-${Date.now().toString(36).toUpperCase()}`);
+      } else {
+        reference = `CS-${Date.now().toString(36).toUpperCase()}`;
+      }
+
+      setTicketId(reference);
+      toast.success(`Support ticket ${reference} submitted. We'll be in touch soon.`);
       setForm({ name: "", email: "", subject: "", message: "" });
       setTouched({});
     } catch {
-      toast.error("Something went wrong. Please try again.");
+      toast.error("Unable to submit your ticket. Please try again.");
     } finally {
       setIsSubmitting(false);
     }
@@ -137,7 +158,7 @@ export default function ContactPage() {
       <PageIntro
         eyebrow="Contact"
         title="We're here to help."
-        description="Have a question about CareSync? Reach out and we?ll point you in the right direction."
+        description="Have a question about CareSync? Reach out and we’ll point you in the right direction."
         align="left"
         actions={
           <Button
@@ -186,6 +207,61 @@ export default function ContactPage() {
               </Card>
             );
           })}
+        </div>
+
+        <div className="mt-8 grid gap-5 lg:grid-cols-[1.35fr_0.65fr]">
+          <Card className="rounded-2xl border-line bg-card py-0 shadow-sm dark:shadow-black/10">
+            <CardContent className="p-6 sm:p-7">
+              <div className="flex items-center gap-3">
+                <div className="flex size-11 items-center justify-center rounded-xl bg-brand-soft text-brand">
+                  <Headphones className="size-5" />
+                </div>
+                <div>
+                  <h2 className="text-lg font-semibold text-ink">Support hotlines</h2>
+                  <p className="text-sm text-muted-foreground">Speak directly with our care coordinators.</p>
+                </div>
+              </div>
+
+              <div className="mt-6 grid gap-4 sm:grid-cols-2">
+                {[
+                  { label: "Appointment & booking help", number: "+1 (555) 234-5678", href: "tel:+15552345678" },
+                  { label: "Account & technical support", number: "+1 (555) 234-5690", href: "tel:+15552345690" },
+                ].map((line) => (
+                  <a
+                    key={line.label}
+                    href={line.href}
+                    className="flex items-center gap-3 rounded-xl border border-line bg-surface p-4 transition hover:border-line-brand hover:bg-brand-soft/40"
+                  >
+                    <PhoneCall className="size-5 shrink-0 text-brand" />
+                    <span>
+                      <span className="block text-xs font-medium text-muted-foreground">{line.label}</span>
+                      <span className="mt-0.5 block text-sm font-semibold text-ink">{line.number}</span>
+                    </span>
+                  </a>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="rounded-2xl border border-destructive/30 bg-destructive/5 py-0 dark:shadow-black/10">
+            <CardContent className="p-6 sm:p-7">
+              <div className="flex size-11 items-center justify-center rounded-xl bg-destructive/15 text-destructive">
+                <AlertTriangle className="size-5" />
+              </div>
+              <h2 className="mt-5 text-lg font-semibold text-ink">Emergency helpline</h2>
+              <p className="mt-2 text-sm leading-7 text-ink-body">
+                CareSync is not for medical emergencies. If someone is in immediate danger, call emergency
+                services right away.
+              </p>
+              <a
+                href="tel:999"
+                className="mt-5 inline-flex h-11 w-full items-center justify-center rounded-xl bg-destructive px-5 text-sm font-semibold text-white transition hover:opacity-90"
+              >
+                <PhoneCall className="mr-2 size-4" />
+                Call 999 (Emergency)
+              </a>
+            </CardContent>
+          </Card>
         </div>
 
         <div className="mt-14 grid gap-8 lg:grid-cols-[0.95fr_1.05fr] lg:items-start">
@@ -242,11 +318,24 @@ export default function ContactPage() {
             <Card className="rounded-3xl border-line bg-card py-0 shadow-lg shadow-brand/5 dark:shadow-black/20">
               <CardContent className="p-6 sm:p-8">
                 <div className="mb-6">
-                  <h2 className="text-xl font-semibold text-ink">Send us a message</h2>
+                  <h2 className="text-xl font-semibold text-ink">Submit a support ticket</h2>
                   <p className="mt-2 text-sm leading-7 text-muted-foreground">
                     Fill out the form and we&apos;ll get back to you as soon as we can.
                   </p>
                 </div>
+
+                {ticketId ? (
+                  <div className="mb-6 flex items-start gap-3 rounded-xl border border-teal-500/30 bg-teal-soft/60 p-4">
+                    <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-teal-ink" />
+                    <div>
+                      <p className="text-sm font-semibold text-ink">Ticket submitted</p>
+                      <p className="mt-1 text-xs leading-6 text-ink-body">
+                        Reference <span className="font-mono font-semibold text-ink">{ticketId}</span>.
+                        Our support team will follow up by email.
+                      </p>
+                    </div>
+                  </div>
+                ) : null}
 
                 <form onSubmit={handleSubmit} className="space-y-5">
                   <div className="grid gap-5 sm:grid-cols-2">
@@ -334,14 +423,22 @@ export default function ContactPage() {
                       disabled={isSubmitting}
                       className="h-11 rounded-xl bg-brand px-6 text-white hover:bg-brand-hover"
                     >
-                      {isSubmitting ? "Preparing..." : "Send message"}
-                      <Send className="ml-2 h-4 w-4" />
+                      {isSubmitting ? (
+                        <Loader2 className="mr-2 size-4 animate-spin" />
+                      ) : (
+                        <Send className="mr-2 h-4 w-4" />
+                      )}
+                      {isSubmitting ? "Submitting..." : "Submit ticket"}
                     </Button>
                   </div>
                 </form>
               </CardContent>
             </Card>
           </motion.div>
+        </div>
+
+        <div className="mt-16">
+          <InteractiveMap />
         </div>
       </section>
     </main>

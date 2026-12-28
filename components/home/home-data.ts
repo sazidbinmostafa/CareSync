@@ -1,10 +1,10 @@
 import type { LucideIcon } from "lucide-react";
 import {
-  Baby,
   Brain,
   BrainCircuit,
   CalendarCheck,
   Clock3,
+  Droplet,
   Eye,
   HeartHandshake,
   HeartPulse,
@@ -58,11 +58,11 @@ export const departments: Department[] = [
     count: "Neurology experts",
   },
   {
-    name: "Pediatrics",
-    description: "Healthcare for children",
-    icon: Baby,
-    color: "bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-300",
-    count: "Child specialists",
+    name: "Dermatology",
+    description: "Skin, hair & allergy care",
+    icon: Droplet,
+    color: "bg-pink-50 text-pink-600 dark:bg-pink-500/15 dark:text-pink-300",
+    count: "Skin specialists",
   },
   {
     name: "Ophthalmology",
@@ -107,30 +107,30 @@ export const steps: Step[] = [
   {
     number: "01",
     icon: Search,
-    title: "Find Your Specialist",
+    title: "Find Doctor",
     description:
-      "Explore experienced specialists by department, location, and consultation fee.",
+      "Search verified specialists by specialty, city, department, and consultation fee.",
   },
   {
     number: "02",
     icon: CalendarCheck,
-    title: "Choose a Time",
+    title: "Pick Slot",
     description:
-      "Browse available schedules and select a consultation slot that works for you.",
+      "Choose an available appointment time that fits your schedule in just a few clicks.",
   },
   {
     number: "03",
     icon: ShieldCheck,
-    title: "Confirm Your Booking",
+    title: "Instant Payment",
     description:
-      "Complete your secure payment and receive your appointment confirmation.",
+      "Confirm your booking with a secure, transparent payment flow and instant confirmation.",
   },
   {
     number: "04",
     icon: HeartPulse,
-    title: "Get the Care You Need",
+    title: "Get Consultation",
     description:
-      "Attend your appointment and keep track of your healthcare journey.",
+      "Attend your consultation and manage your care journey with confidence.",
   },
 ];
 

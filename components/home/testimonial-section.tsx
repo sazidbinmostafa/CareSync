@@ -12,13 +12,13 @@ export function TestimonialSection() {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={{ duration: 0.6 }}
-          className="relative mx-auto max-w-4xl overflow-hidden rounded-4xl bg-[#09265C] px-7 py-12 text-center shadow-2xl shadow-blue-950/10 sm:px-14 sm:py-16"
+          className="relative mx-auto max-w-4xl overflow-hidden rounded-4xl bg-[#09265C] px-7 py-12 text-center shadow-2xl shadow-blue-950/10 dark:bg-[#071a3a] sm:px-14 sm:py-16"
         >
-          <div className="pointer-events-none absolute -right-20 -top-24 h-72 w-72 rounded-full bg-brand-soft0/20 blur-3xl" />
+          <div className="pointer-events-none absolute -right-20 -top-24 h-72 w-72 rounded-full bg-brand/20 blur-3xl" />
           <div className="pointer-events-none absolute -bottom-32 -left-20 h-72 w-72 rounded-full bg-teal-400/20 blur-3xl" />
 
           <div className="relative">
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-card/10 text-teal-300">
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-white/10 text-teal-300">
               <MessageCircle className="h-7 w-7" />
             </div>
 
@@ -27,8 +27,7 @@ export function TestimonialSection() {
             </p>
 
             <h2 className="mx-auto mt-5 max-w-2xl text-2xl font-bold leading-relaxed text-white sm:text-3xl">
-              “Healthcare feels better when finding the right care is simple, clear, and
-              convenient.”
+              “Healthcare feels better when finding the right care is simple, clear, and convenient.”
             </h2>
 
             <p className="mx-auto mt-5 max-w-xl text-sm leading-7 text-blue-100/75">
