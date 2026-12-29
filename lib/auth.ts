@@ -43,7 +43,7 @@ export const auth = betterAuth({
     modelName: "users",
     additionalFields: {
       role: {
-        type: ["patient", "operator", "admin"],
+        type: "string",
         required: false,
         defaultValue: "patient",
         input: true,

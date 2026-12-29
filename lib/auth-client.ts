@@ -40,6 +40,7 @@ function isUsableJwt(value: unknown): value is string {
 
 const tokenCachePlugin = {
   id: "caresync-api-token-cache",
+  name: "CareSync API Token Cache",
   hooks: {
     onSuccess(context: { request?: unknown }) {
       try {

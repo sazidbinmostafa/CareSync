@@ -1,7 +1,8 @@
+
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import {
   ArrowRight,
   CalendarClock,
@@ -32,17 +33,26 @@ import {
 } from "@/features/dashboards/services/dashboard-service";
 import { StatCard } from "@/features/dashboards/components/stat-card";
 import { AppointmentStatusBadge } from "@/features/dashboards/components/status-badge";
-import { DashboardPageHeader, VerifiedBadge } from "@/features/dashboards/components/page-header";
+import {
+  DashboardPageHeader,
+  VerifiedBadge,
+} from "@/features/dashboards/components/page-header";
 import { RevenueBarChart } from "@/features/dashboards/components/charts/revenue-bar-chart";
 import { StatusDonutChart } from "@/features/dashboards/components/charts/status-donut-chart";
 import { AppointmentDetailsSheet } from "@/features/dashboards/components/appointment-details-sheet";
 import {
+  FALLBACK_DATE_KEY,
   formatCurrency,
   formatDateLabel,
   formatRelativeDay,
   formatTimeRange,
 } from "@/features/dashboards/utils/date-time";
 import type { AppointmentStatus } from "@/types/dashboard";
+
+// Keep the initial server and client hydration snapshots identical.
+const emptySubscribe = () => () => {};
+const getClientSnapshot = () => true;
+const getServerSnapshot = () => false;
 
 function getInitials(name: string) {
   return name
@@ -60,31 +70,89 @@ const activityIconMap = {
   profile: UserRound,
 } as const;
 
+
+
 export function OverviewView() {
-  const { todayKey, profile, appointments, activities, changeAppointmentStatus } = useDoctorDashboard();
+  const {
+    todayKey,
+    profile,
+    appointments,
+    activities,
+    changeAppointmentStatus,
+  } = useDoctorDashboard();
+
   const { data: session } = useSession();
+
   const [range, setRange] = useState<"weekly" | "monthly">("weekly");
   const [detailsId, setDetailsId] = useState<string | null>(null);
   const [detailsOpen, setDetailsOpen] = useState(false);
 
-  const stats = getOverviewStats(appointments, todayKey);
-  const upcoming = getUpcomingAppointments(appointments, todayKey, 5);
+  // false on the server and during initial hydration.
+  // true after hydration, allowing the actual dashboard date to display.
+  const isHydrated = useSyncExternalStore(
+    emptySubscribe,
+    getClientSnapshot,
+    getServerSnapshot,
+  );
+
+  if (!isHydrated) {
+  return (
+    <div className="space-y-6">
+      <div className="h-24 animate-pulse rounded-2xl bg-card" />
+
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {Array.from({ length: 4 }, (_, index) => (
+          <div
+            key={index}
+            className="h-36 animate-pulse rounded-2xl bg-card"
+          />
+        ))}
+      </div>
+
+      <div className="h-80 animate-pulse rounded-2xl bg-card" />
+
+      <div className="grid gap-6 xl:grid-cols-2">
+        <div className="h-80 animate-pulse rounded-2xl bg-card" />
+        <div className="h-80 animate-pulse rounded-2xl bg-card" />
+      </div>
+    </div>
+  );
+}
+
+  // Use the same date for all date-dependent calculations during hydration.
+  const dashboardToday = isHydrated ? todayKey : FALLBACK_DATE_KEY;
+
+  const stats = getOverviewStats(appointments, dashboardToday);
+  const upcoming = getUpcomingAppointments(appointments, dashboardToday, 5);
   const statusSlices = getStatusDistribution(appointments);
+
   const revenueData =
     range === "weekly"
-      ? getWeeklyRevenue(appointments, todayKey)
-      : getMonthlyRevenue(appointments, todayKey, 6);
-  const rangeRevenue = revenueData.reduce((sum, d) => sum + d.revenue, 0);
+      ? getWeeklyRevenue(appointments, dashboardToday)
+      : getMonthlyRevenue(appointments, dashboardToday, 6);
 
-  const sessionUser = session?.user as { name?: string | null } | undefined;
-  const greetingName = sessionUser?.name?.trim() ? sessionUser.name : profile.name;
+  const rangeRevenue = revenueData.reduce(
+    (sum, d) => sum + d.revenue,
+    0,
+  );
+
+  const sessionUser = session?.user as
+    | { name?: string | null }
+    | undefined;
+
+  const greetingName = sessionUser?.name?.trim()
+    ? sessionUser.name
+    : profile.name;
 
   const openDetails = (id: string) => {
     setDetailsId(id);
     setDetailsOpen(true);
   };
 
-  const renderQuickActions = (aptId: string, status: AppointmentStatus) => {
+  const renderQuickActions = (
+    aptId: string,
+    status: AppointmentStatus,
+  ) => {
     if (status === "pending") {
       return (
         <>
@@ -97,6 +165,7 @@ export function OverviewView() {
             <Check className="mr-1 size-3.5" />
             Accept
           </Button>
+
           <Button
             type="button"
             size="sm"
@@ -110,6 +179,7 @@ export function OverviewView() {
         </>
       );
     }
+
     if (status === "confirmed") {
       return (
         <Button
@@ -123,13 +193,14 @@ export function OverviewView() {
         </Button>
       );
     }
+
     return null;
   };
 
   return (
     <div className="space-y-6">
       <DashboardPageHeader
-        eyebrow={formatDateLabel(todayKey, "long")}
+        eyebrow={formatDateLabel(dashboardToday, "long")}
         title={`Welcome back, ${greetingName}`}
         description="Here's what's happening with your consultations, schedule, and practice today."
         badge={profile.verified ? <VerifiedBadge /> : undefined}
@@ -144,6 +215,7 @@ export function OverviewView() {
               <CalendarClock className="mr-2 size-4" />
               Manage Schedule
             </Button>
+
             <Button
               nativeButton={false}
               render={<Link href="/dashboard/operator/profile" />}
@@ -165,6 +237,7 @@ export function OverviewView() {
           accent="blue"
           href="/dashboard/operator/appointments"
         />
+
         <StatCard
           label="Today's Appointments"
           value={String(stats.todayCount)}
@@ -173,6 +246,7 @@ export function OverviewView() {
           accent="teal"
           delay={0.05}
         />
+
         <StatCard
           label="Pending Requests"
           value={String(stats.pendingCount)}
@@ -182,6 +256,7 @@ export function OverviewView() {
           href="/dashboard/operator/appointments?status=pending"
           delay={0.1}
         />
+
         <StatCard
           label="Total Earnings"
           value={formatCurrency(stats.totalEarnings)}
@@ -200,11 +275,15 @@ export function OverviewView() {
               <CardTitle className="text-lg font-semibold text-[#09265C] dark:text-foreground">
                 Revenue Overview
               </CardTitle>
+
               <p className="mt-1.5 text-xs text-muted-foreground">
                 {range === "weekly" ? "Last 7 days" : "Last 6 months"} earnings:{" "}
-                <span className="font-semibold text-foreground">{formatCurrency(rangeRevenue)}</span>
+                <span className="font-semibold text-foreground">
+                  {formatCurrency(rangeRevenue)}
+                </span>
               </p>
             </div>
+
             <div className="inline-flex w-fit rounded-xl border border-line bg-surface p-1">
               {(["weekly", "monthly"] as const).map((item) => (
                 <button
@@ -223,6 +302,7 @@ export function OverviewView() {
               ))}
             </div>
           </CardHeader>
+
           <CardContent className="px-3 pb-5 sm:px-5">
             <RevenueBarChart data={revenueData} />
           </CardContent>
@@ -233,10 +313,15 @@ export function OverviewView() {
             <CardTitle className="text-lg font-semibold text-[#09265C] dark:text-foreground">
               Status Overview
             </CardTitle>
-            <span className="text-xs text-muted-foreground">All requests</span>
+
+            <span className="text-xs text-muted-foreground">
+              All requests
+            </span>
           </CardHeader>
+
           <CardContent className="p-6">
             <StatusDonutChart slices={statusSlices} />
+
             <Link
               href="/dashboard/operator/analytics"
               className="mt-6 flex items-center justify-center gap-1.5 rounded-xl border border-line py-2.5 text-xs font-semibold text-brand transition hover:bg-brand-soft"
@@ -255,15 +340,21 @@ export function OverviewView() {
               <CardTitle className="text-lg font-semibold text-[#09265C] dark:text-foreground">
                 Upcoming Appointments
               </CardTitle>
-              <p className="mt-1 text-xs text-muted-foreground">Next confirmed visits and pending requests</p>
+
+              <p className="mt-1 text-xs text-muted-foreground">
+                Next confirmed visits and pending requests
+              </p>
             </div>
+
             <Link
               href="/dashboard/operator/appointments"
               className="inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline"
             >
-              View all <ArrowRight className="size-3.5" />
+              View all
+              <ArrowRight className="size-3.5" />
             </Link>
           </CardHeader>
+
           <CardContent className="px-6 pb-6">
             {upcoming.length === 0 ? (
               <div className="rounded-2xl border border-dashed border-line py-10 text-center text-sm text-muted-foreground">
@@ -280,25 +371,34 @@ export function OverviewView() {
                       <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-xs font-bold text-brand">
                         {getInitials(apt.patientName)}
                       </span>
+
                       <div>
                         <p className="text-sm font-semibold text-foreground">
                           {apt.patientName}
+
                           <span className="ml-2 text-xs font-normal text-muted-foreground">
                             ({apt.consultationType})
                           </span>
                         </p>
+
                         <p className="mt-1 text-xs text-muted-foreground">
-                          {apt.date === todayKey ? "Today" : formatDateLabel(apt.date)} •{" "}
-                          {formatTimeRange(apt.startTime, apt.endTime)}
+                          {apt.date === dashboardToday
+                            ? "Today"
+                            : formatDateLabel(apt.date)}{" "}
+                          • {formatTimeRange(apt.startTime, apt.endTime)}
                         </p>
                       </div>
                     </div>
+
                     <div className="flex flex-wrap items-center gap-2 pl-14 sm:pl-0">
                       <AppointmentStatusBadge status={apt.status} />
+
                       <span className="mr-1 text-sm font-bold text-foreground">
                         {formatCurrency(apt.fee)}
                       </span>
+
                       {renderQuickActions(apt.id, apt.status)}
+
                       <Button
                         type="button"
                         size="sm"
@@ -322,8 +422,12 @@ export function OverviewView() {
             <CardTitle className="text-lg font-semibold text-[#09265C] dark:text-foreground">
               Quick Actions
             </CardTitle>
-            <p className="text-xs text-muted-foreground">Common tasks for your practice</p>
+
+            <p className="text-xs text-muted-foreground">
+              Common tasks for your practice
+            </p>
           </CardHeader>
+
           <CardContent className="space-y-3 p-6 pt-2">
             {[
               {
@@ -352,6 +456,7 @@ export function OverviewView() {
               },
             ].map((action) => {
               const Icon = action.icon;
+
               return (
                 <Link
                   key={action.title}
@@ -361,12 +466,17 @@ export function OverviewView() {
                   <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand transition group-hover:bg-[#0875F9] group-hover:text-white">
                     <Icon className="size-5" />
                   </span>
+
                   <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-semibold text-foreground">{action.title}</span>
+                    <span className="block text-sm font-semibold text-foreground">
+                      {action.title}
+                    </span>
+
                     <span className="mt-0.5 block truncate text-xs text-muted-foreground">
                       {action.detail}
                     </span>
                   </span>
+
                   <ChevronRight className="size-4 text-muted-foreground transition group-hover:translate-x-0.5 group-hover:text-brand" />
                 </Link>
               );
@@ -380,12 +490,17 @@ export function OverviewView() {
           <CardTitle className="text-lg font-semibold text-[#09265C] dark:text-foreground">
             Recent Appointment Activity
           </CardTitle>
-          <p className="text-xs text-muted-foreground">Latest updates across bookings, schedule, and profile</p>
+
+          <p className="text-xs text-muted-foreground">
+            Latest updates across bookings, schedule, and profile
+          </p>
         </CardHeader>
+
         <CardContent className="p-6 pt-2">
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             {activities.slice(0, 6).map((item) => {
               const Icon = activityIconMap[item.type];
+
               return (
                 <div
                   key={item.id}
@@ -394,11 +509,20 @@ export function OverviewView() {
                   <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand">
                     <Icon className="size-4" />
                   </span>
+
                   <div className="min-w-0">
-                    <p className="text-sm font-semibold text-foreground">{item.title}</p>
-                    <p className="mt-1 text-xs leading-5 text-muted-foreground">{item.description}</p>
+                    <p className="text-sm font-semibold text-foreground">
+                      {item.title}
+                    </p>
+
+                    <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                      {item.description}
+                    </p>
+
                     <p className="mt-2 text-[11px] font-medium text-brand">
-                      {item.dayOffset === 0 ? item.timeLabel : formatRelativeDay(item.dayOffset)}
+                      {item.dayOffset === 0
+                        ? item.timeLabel
+                        : formatRelativeDay(item.dayOffset)}
                     </p>
                   </div>
                 </div>

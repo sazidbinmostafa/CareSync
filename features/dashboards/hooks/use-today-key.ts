@@ -1,24 +1,22 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-
-import { toDateKey } from "@/features/dashboards/utils/date-time";
+import {
+  FALLBACK_DATE_KEY,
+  toDateKey,
+} from "@/features/dashboards/utils/date-time";
 
 const emptySubscribe = () => () => {};
 
-function getServerTodaySnapshot(): string | null {
-  return null;
+function getServerTodaySnapshot(): string {
+  return FALLBACK_DATE_KEY;
 }
 
 function getClientTodaySnapshot(): string {
   return toDateKey(new Date());
 }
 
-/**
- * Hydration-safe current date key. Returns `null` during SSR and initial hydration,
- * then resolves to the browser's local date without setState-in-effect.
- */
-export function useTodayKey(): string | null {
+export function useTodayKey(): string {
   return useSyncExternalStore(
     emptySubscribe,
     getClientTodaySnapshot,
