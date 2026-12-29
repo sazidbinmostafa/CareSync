@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { toast } from "sonner";
 
 import type {
@@ -33,6 +33,11 @@ import {
   shiftKeyBetween,
 } from "@/features/dashboards/utils/date-time";
 
+const emptySubscribe = () => () => {};
+function useIsMounted() {
+  return useSyncExternalStore(emptySubscribe, () => true, () => false);
+}
+
 interface DoctorDashboardContextValue {
   todayKey: string;
   profile: DoctorProfile;
@@ -52,8 +57,11 @@ const DoctorDashboardContext = createContext<DoctorDashboardContextValue | null>
 const LOCAL_DEMO_NOTE = "Updated in local demo data only — not saved to a server.";
 
 export function DoctorDashboardProvider({ children }: { children: ReactNode }) {
-  const resolvedToday = useTodayKey() ?? FALLBACK_DATE_KEY;
-  const [referenceKey, setReferenceKey] = useState(resolvedToday);
+  const mounted = useIsMounted();
+  const browserToday = useTodayKey();
+  // Keep the rendered date stable through SSR + hydration to avoid text mismatches.
+  const resolvedToday = mounted ? (browserToday ?? FALLBACK_DATE_KEY) : FALLBACK_DATE_KEY;
+  const [referenceKey, setReferenceKey] = useState(FALLBACK_DATE_KEY);
   const idCounter = useRef(1000);
 
   const [profile, setProfile] = useState<DoctorProfile>(mockDoctorProfile);
