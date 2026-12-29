@@ -55,6 +55,19 @@ export const auth = betterAuth({
         defaultValue: false,
         input: false,
       },
+
+      // Managed by the verified Express /users/me endpoint, not Better Auth input endpoints.
+      phone: {
+        type: "string",
+        required: false,
+        input: false,
+      },
+
+      bio: {
+        type: "string",
+        required: false,
+        input: false,
+      },
     },
   },
 

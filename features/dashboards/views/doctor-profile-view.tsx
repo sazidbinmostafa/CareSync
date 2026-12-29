@@ -27,6 +27,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useSession } from "@/lib/auth-client";
+import { uploadImageToImgBB } from "@/lib/image-upload";
 import type { DoctorProfile, ProfileUpdateInput } from "@/types/dashboard";
 import { useDoctorDashboard } from "@/features/dashboards/context/doctor-dashboard-context";
 import { validateProfileInput } from "@/features/dashboards/services/dashboard-service";
@@ -130,40 +131,10 @@ export function DoctorProfileView() {
 
     setIsUploading(true);
     try {
-      const apiKey = process.env.NEXT_PUBLIC_IMGBB_API_KEY;
-      let nextUrl: string;
-
-      if (apiKey) {
-        const body = new FormData();
-        body.append("image", file);
-        const response = await fetch(
-          `https://api.imgbb.com/1/upload?key=${encodeURIComponent(apiKey)}`,
-          { method: "POST", body },
-        );
-        const data = (await response.json()) as {
-          success?: boolean;
-          data?: { display_url?: string; url?: string };
-          error?: { message?: string };
-        };
-        const url = data.data?.display_url ?? data.data?.url;
-        if (!response.ok || !data.success || !url) {
-          throw new Error(data.error?.message ?? "Photo upload failed.");
-        }
-        nextUrl = url;
-        toast.success("Photo uploaded to ImgBB", {
-          description: "Click Save Changes to apply it to the demo profile.",
-        });
-      } else {
-        nextUrl = await new Promise<string>((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onload = () => resolve(String(reader.result));
-          reader.onerror = () => reject(new Error("Could not read image file."));
-          reader.readAsDataURL(file);
-        });
-        toast.success("Photo preview ready", {
-          description: "Stored locally for this demo session. Click Save Changes to apply.",
-        });
-      }
+      const nextUrl = await uploadImageToImgBB(file);
+      toast.success("Photo uploaded to ImgBB", {
+        description: "Click Save Changes to apply it to the demo profile.",
+      });
 
       setDraft((prev) => ({ ...prev, image: nextUrl }));
       if (!isEditing) setIsEditing(true);

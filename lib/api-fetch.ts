@@ -1,7 +1,17 @@
 export const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
 
-type ApiFetchOptions = RequestInit & {
+export type ApiFetchOptions = Omit<RequestInit, "body"> & {
+  body?: BodyInit | null;
+  /** Explicit API JWT to send as Authorization: Bearer <token>. Overrides auth lookup. */
   token?: string;
+  /**
+   * Whether to attach the current user's Better Auth API JWT when available:
+   * - true (or "optional"): attach JWT if a session exists; send unauthenticated otherwise.
+   * - false: never attach Authorization automatically.
+   */
+  auth?: boolean | "optional";
+  /** Optional query string parameters serialized onto the request URL. */
+  query?: Record<string, string | number | boolean | undefined | null>;
 };
 
 export class ApiError extends Error {
@@ -16,16 +26,81 @@ export class ApiError extends Error {
   }
 }
 
+export function buildQueryString(
+  query?: Record<string, string | number | boolean | undefined | null>,
+): string {
+  if (!query) return "";
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(query)) {
+    if (value === undefined || value === null || value === "") continue;
+    params.set(key, String(value));
+  }
+  const serialized = params.toString();
+  return serialized ? `?${serialized}` : "";
+}
+
+async function resolveApiToken(
+  auth: boolean | "optional",
+): Promise<string | undefined> {
+  if (!auth || typeof window === "undefined") {
+    return undefined;
+  }
+
+  const { getApiToken } = await import("@/lib/auth-client");
+
+  return (await getApiToken()) ?? undefined;
+}
+
+function isFormDataBody(body: BodyInit | null | undefined): boolean {
+  return typeof FormData !== "undefined" && body instanceof FormData;
+}
+
+function shouldSetJsonContentType(body: BodyInit | null | undefined): boolean {
+  if (body === undefined || body === null) return false;
+  if (isFormDataBody(body)) return false;
+  return typeof body === "string";
+}
+
+function buildRequestUrl(path: string, query?: ApiFetchOptions["query"]): string {
+  if (/^https?:\/\//i.test(path)) {
+    return `${path}${buildQueryString(query)}`;
+  }
+  const base = (API_BASE_URL ?? "").replace(/\/+$/, "");
+  const normalizedPath = path.startsWith("/") ? path : `/${path}`;
+  return `${base}${normalizedPath}${buildQueryString(query)}`;
+}
+
 export async function apiFetch<T>(path: string, options: ApiFetchOptions = {}): Promise<T> {
-  const { token, headers, ...rest } = options;
-  const response = await fetch(`${API_BASE_URL}${path}`, {
+  const {
+    token: providedToken,
+    auth = false,
+    headers,
+    body,
+    query,
+    method,
+    cache,
+    ...rest
+  } = options;
+
+  const token =
+    typeof providedToken === "string" && providedToken.trim()
+      ? providedToken.trim()
+      : await resolveApiToken(auth);
+
+  const mergedHeaders = new Headers(headers);
+  if (shouldSetJsonContentType(body) && !mergedHeaders.has("Content-Type")) {
+    mergedHeaders.set("Content-Type", "application/json");
+  }
+  if (token && !mergedHeaders.has("Authorization")) {
+    mergedHeaders.set("Authorization", `Bearer ${token}`);
+  }
+
+  const response = await fetch(buildRequestUrl(path, query), {
     ...rest,
-    headers: {
-      "Content-Type": "application/json",
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...(headers ?? {}),
-    },
-    cache: rest.cache ?? "no-store",
+    method,
+    body,
+    headers: mergedHeaders,
+    cache: cache ?? "no-store",
   });
 
   const contentType = response.headers.get("content-type") ?? "";
@@ -37,7 +112,7 @@ export async function apiFetch<T>(path: string, options: ApiFetchOptions = {}): 
     const message =
       typeof data === "object" && data !== null && "message" in data
         ? String((data as { message?: unknown }).message ?? "Request failed")
-        : "Request failed";
+        : response.statusText || "Request failed";
     throw new ApiError(message, response.status, data);
   }
 

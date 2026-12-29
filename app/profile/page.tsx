@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { motion } from "motion/react";
 import {
   Camera,
@@ -25,6 +25,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useSession } from "@/lib/auth-client";
 import { getRoleLabel } from "@/lib/care-data";
+import { uploadImageToImgBB } from "@/lib/image-upload";
+import { userService } from "@/lib/user-service";
 
 type ProfileForm = {
   name: string;
@@ -70,9 +72,10 @@ function Field({
 }
 
 export default function ProfilePage() {
-  const { data: session, isPending } = useSession();
+  const { data: session, isPending, refetch: refetchSession } = useSession();
   const user = session?.user as
     | {
+        id?: string | null;
         name?: string | null;
         email?: string | null;
         image?: string | null;
@@ -82,6 +85,7 @@ export default function ProfilePage() {
         address?: string | null;
       }
     | undefined;
+  const sessionUserId = user?.id ?? null;
 
   const sessionProfile: ProfileForm = {
     name: user?.name ?? "",
@@ -101,6 +105,32 @@ export default function ProfilePage() {
 
   const profile = savedProfile ?? sessionProfile;
   const current = isEditing ? (draft ?? profile) : profile;
+
+  useEffect(() => {
+    if (!sessionUserId) return;
+    let cancelled = false;
+
+    userService
+      .getMyProfile()
+      .then((profileData) => {
+        if (cancelled) return;
+        setSavedProfile((prev) => ({
+          name: profileData.name,
+          email: profileData.email,
+          phone: profileData.phone,
+          address: prev?.address ?? "",
+          bio: profileData.bio,
+          image: profileData.image,
+        }));
+      })
+      .catch(() => {
+        // Keep session-derived profile visible if the profile API is temporarily unreachable.
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [sessionUserId]);
 
   const update = (field: keyof ProfileForm, value: string) => {
     setDraft({ ...(draft ?? profile), [field]: value });
@@ -123,36 +153,9 @@ export default function ProfilePage() {
     const file = event.target.files?.[0];
     if (!file) return;
 
-    const apiKey = process.env.NEXT_PUBLIC_IMGBB_API_KEY;
-    if (!apiKey) {
-      toast.error("Avatar upload needs NEXT_PUBLIC_IMGBB_API_KEY configured.");
-      event.target.value = "";
-      return;
-    }
-
-    if (!file.type.startsWith("image/")) {
-      toast.error("Please select an image file.");
-      event.target.value = "";
-      return;
-    }
-
     setIsUploading(true);
     try {
-      const body = new FormData();
-      body.append("image", file);
-      const response = await fetch(`https://api.imgbb.com/1/upload?key=${encodeURIComponent(apiKey)}`, {
-        method: "POST",
-        body,
-      });
-      const data = (await response.json()) as {
-        success?: boolean;
-        data?: { url?: string; display_url?: string };
-        error?: { message?: string };
-      };
-      const imageUrl = data.data?.display_url ?? data.data?.url;
-      if (!response.ok || !data.success || !imageUrl) {
-        throw new Error(data.error?.message ?? "Upload failed");
-      }
+      const imageUrl = await uploadImageToImgBB(file);
       setDraft((prev) => ({ ...(prev ?? profile), image: imageUrl }));
       if (!isEditing) setIsEditing(true);
       toast.success("Photo uploaded. Save changes to keep it.");
@@ -189,21 +192,35 @@ export default function ProfilePage() {
 
     setIsSaving(true);
     try {
-      // Backend profile update endpoint (PATCH /users/me) can be connected here.
-      // The UI stays functional now by updating the displayed profile locally.
-      setSavedProfile({
+      const updated = await userService.updateMyProfile({
         name: values.name.trim(),
-        email: values.email.trim(),
         phone: values.phone.trim(),
-        address: values.address.trim(),
         bio: values.bio.trim(),
         image: values.image.trim(),
+      });
+
+      setSavedProfile({
+        name: updated.name,
+        email: updated.email,
+        phone: updated.phone,
+        address: values.address.trim(),
+        bio: updated.bio,
+        image: updated.image,
       });
       setDraft(null);
       setIsEditing(false);
       toast.success("Profile updated successfully.");
-    } catch {
-      toast.error("Unable to save your profile. Please try again.");
+
+      // Keep Better Auth session data (name/image/phone/bio) in sync across the app.
+      try {
+        await refetchSession({ query: { disableCookieCache: true } });
+      } catch {
+        // Profile is already saved on the server; session refresh is best-effort.
+      }
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : "Unable to save your profile. Please try again.",
+      );
     } finally {
       setIsSaving(false);
     }
@@ -450,7 +467,7 @@ export default function ProfilePage() {
 
                   <p className="text-xs leading-6 text-muted-foreground">
                     {isEditing
-                      ? "Photo uploads use ImgBB when configured. Saving updates this profile view and is ready to connect to the backend profile API."
+                      ? "Photo uploads are hosted on ImgBB. Click Save Changes to store your updated profile."
                       : "Click Edit Profile to update your information."}
                   </p>
                 </form>
