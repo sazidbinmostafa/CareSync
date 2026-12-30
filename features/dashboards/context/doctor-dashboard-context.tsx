@@ -1,3 +1,4 @@
+
 "use client";
 
 import {
@@ -5,7 +6,6 @@ import {
   useCallback,
   useContext,
   useEffect,
-  useMemo,
   useState,
   type ReactNode,
 } from "react";
@@ -35,15 +35,23 @@ import {
   formatTime12h,
 } from "@/features/dashboards/utils/date-time";
 
+interface DepartmentOption {
+  id: string;
+  name: string;
+  slug: string;
+}
+
 interface DoctorDashboardContextValue {
   todayKey: string;
   profile: DoctorProfile | null;
+  departments: DepartmentOption[];
   appointments: Appointment[];
   slots: ScheduleSlot[];
   activities: DashboardActivity[];
   loading: boolean;
   error: string | null;
   refreshDashboard: () => Promise<void>;
+  createProfile: (input: ProfileUpdateInput) => Promise<ActionResult>;
   updateProfile: (input: ProfileUpdateInput) => Promise<ActionResult>;
   changeAppointmentStatus: (
     id: string,
@@ -68,6 +76,7 @@ type ApiRecord = Record<string, unknown>;
 
 interface DashboardData {
   profile: DoctorProfile | null;
+  departments: DepartmentOption[];
   appointments: Appointment[];
   slots: ScheduleSlot[];
   errors: string[];
@@ -80,6 +89,10 @@ function getErrorMessage(error: unknown): string {
 
 function isRecord(value: unknown): value is ApiRecord {
   return typeof value === "object" && value !== null;
+}
+
+function isNotFoundError(error: unknown): boolean {
+  return isRecord(error) && error.status === 404;
 }
 
 function unwrapData<T>(response: ApiResponse<T> | T): T {
@@ -127,12 +140,14 @@ function mapDoctorProfile(data: unknown): DoctorProfile {
 
   const qualifications = Array.isArray(profile.qualifications)
     ? profile.qualifications.filter(
-      (item): item is string => typeof item === "string",
-    )
+        (item): item is string => typeof item === "string",
+      )
     : [];
 
   return {
     id: getString(profile.id, getString(profile._id)),
+    departmentId: getString(profile.departmentId),
+    registrationNumber: getString(profile.registrationNumber),
     name: getString(profile.fullName, getString(profile.name)),
     email: getString(profile.email),
     phone: getString(profile.phone),
@@ -160,9 +175,20 @@ function mapDoctorProfile(data: unknown): DoctorProfile {
       getString(profile.location),
     ),
     city: getString(profile.city),
-    verified: profile.verified === true,
+    verified:
+      profile.verified === true ||
+      (profile.verificationStatus === "approved" &&
+        profile.status !== "suspended"),
     rating: getNumber(profile.rating),
     reviews: getNumber(profile.reviews),
+  };
+}
+
+function mapDepartment(data: ApiRecord): DepartmentOption {
+  return {
+    id: getString(data.id, getString(data._id)),
+    name: getString(data.name),
+    slug: getString(data.slug),
   };
 }
 
@@ -212,6 +238,26 @@ function mapSlotInput(input: SlotInput): string {
   });
 }
 
+function mapProfileInput(input: ProfileUpdateInput) {
+  return {
+    fullName: input.name.trim(),
+    profileImage: input.image.trim(),
+    specialization: input.specialization.trim(),
+    departmentId: input.departmentId,
+    departmentName: input.department,
+    registrationNumber: input.registrationNumber.trim(),
+    qualifications: input.qualifications
+      .split(",")
+      .map((item) => item.trim())
+      .filter(Boolean),
+    experienceYears: input.experienceYears,
+    consultationFee: input.consultationFee,
+    bio: input.bio.trim(),
+    practiceLocation: input.practiceLocation.trim(),
+    city: input.city.trim(),
+  };
+}
+
 function getTodayKey(): string {
   const now = new Date();
 
@@ -223,26 +269,34 @@ function getTodayKey(): string {
 }
 
 async function fetchDashboardData(): Promise<DashboardData> {
-  const [profileResult, appointmentResult, slotResult] =
-    await Promise.allSettled([
-      apiFetch<unknown>("/doctors/me", { auth: true }),
-      apiFetch<unknown>("/operator/appointments", { auth: true }),
-      apiFetch<unknown>("/operator/slots", { auth: true }),
-    ]);
+  const [
+    profileResult,
+    appointmentResult,
+    slotResult,
+    departmentResult,
+  ] = await Promise.allSettled([
+    apiFetch<unknown>("/doctors/me", { auth: true }),
+    apiFetch<unknown>("/operator/appointments", { auth: true }),
+    apiFetch<unknown>("/operator/slots", { auth: true }),
+    apiFetch<unknown>("/departments"),
+  ]);
 
   const errors: string[] = [];
 
   let profile: DoctorProfile | null = null;
+  let departments: DepartmentOption[] = [];
   let appointments: Appointment[] = [];
   let slots: ScheduleSlot[] = [];
 
+  // A missing doctor profile is a normal state.
+  // It should not be treated as a dashboard loading error.
   if (profileResult.status === "fulfilled") {
     try {
       profile = mapDoctorProfile(profileResult.value);
     } catch (error) {
-      errors.push(getErrorMessage(error));
+      errors.push(`Doctor profile: ${getErrorMessage(error)}`);
     }
-  } else {
+  } else if (!isNotFoundError(profileResult.reason)) {
     errors.push(
       `Doctor profile: ${getErrorMessage(profileResult.reason)}`,
     );
@@ -255,7 +309,7 @@ async function fetchDashboardData(): Promise<DashboardData> {
         ["appointments"],
       ).map(mapAppointment);
     } catch (error) {
-      errors.push(getErrorMessage(error));
+      errors.push(`Appointments: ${getErrorMessage(error)}`);
     }
   } else {
     errors.push(
@@ -270,7 +324,7 @@ async function fetchDashboardData(): Promise<DashboardData> {
         ["slots"],
       ).map(mapSlot);
     } catch (error) {
-      errors.push(getErrorMessage(error));
+      errors.push(`Schedule: ${getErrorMessage(error)}`);
     }
   } else {
     errors.push(
@@ -278,8 +332,27 @@ async function fetchDashboardData(): Promise<DashboardData> {
     );
   }
 
+  if (departmentResult.status === "fulfilled") {
+    try {
+      departments = getArray<ApiRecord>(
+        departmentResult.value,
+        ["departments"],
+      )
+        .filter((department) => department.isActive !== false)
+        .map(mapDepartment)
+        .filter((department) => department.id && department.name);
+    } catch (error) {
+      errors.push(`Departments: ${getErrorMessage(error)}`);
+    }
+  } else {
+    errors.push(
+      `Departments: ${getErrorMessage(departmentResult.reason)}`,
+    );
+  }
+
   return {
     profile,
+    departments,
     appointments,
     slots,
     errors,
@@ -292,11 +365,11 @@ export function DoctorDashboardProvider({
   children: ReactNode;
 }) {
   const [profile, setProfile] = useState<DoctorProfile | null>(null);
+  const [departments, setDepartments] = useState<DepartmentOption[]>([]);
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [slots, setSlots] = useState<ScheduleSlot[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-
   const [todayKey, setTodayKey] = useState<string | null>(null);
 
   useEffect(() => {
@@ -309,6 +382,7 @@ export function DoctorDashboardProvider({
 
   const applyDashboardData = useCallback((data: DashboardData) => {
     setProfile(data.profile);
+    setDepartments(data.departments);
     setAppointments(data.appointments);
     setSlots(data.slots);
 
@@ -325,8 +399,6 @@ export function DoctorDashboardProvider({
     }
   }, []);
 
-  // Initial loading: state updates happen after the asynchronous
-  // API request completes, not synchronously inside the effect.
   useEffect(() => {
     let cancelled = false;
 
@@ -341,6 +413,7 @@ export function DoctorDashboardProvider({
         if (!cancelled) {
           const message = getErrorMessage(err);
           setError(message);
+
           toast.error("Unable to load dashboard", {
             description: message,
           });
@@ -364,6 +437,7 @@ export function DoctorDashboardProvider({
 
     try {
       const data = await fetchDashboardData();
+
       applyDashboardData(data);
 
       if (data.errors.length) {
@@ -373,6 +447,68 @@ export function DoctorDashboardProvider({
       setLoading(false);
     }
   }, [applyDashboardData]);
+
+  const createProfile = useCallback(
+    async (input: ProfileUpdateInput): Promise<ActionResult> => {
+      const errors = validateProfileInput(input);
+      const firstError = Object.values(errors)[0];
+
+      if (firstError) {
+        toast.error(firstError);
+        return { ok: false, error: firstError };
+      }
+
+      if (!input.departmentId) {
+        const message = "Please select a department.";
+        toast.error(message);
+        return { ok: false, error: message };
+      }
+
+      if (!input.registrationNumber.trim()) {
+        const message = "Please enter your registration number.";
+        toast.error(message);
+        return { ok: false, error: message };
+      }
+
+      try {
+        await apiFetch("/doctors/profile", {
+          method: "POST",
+          auth: true,
+          body: JSON.stringify({
+            name: input.name.trim(),
+            specialization: input.specialization.trim(),
+            departmentId: input.departmentId,
+            qualifications: input.qualifications
+              .split(",")
+              .map((item) => item.trim())
+              .filter(Boolean),
+            registrationNumber: input.registrationNumber.trim(),
+            consultationFee: input.consultationFee,
+            profileImage: input.image.trim(),
+            experience: input.experienceYears,
+            bio: input.bio.trim(),
+            practiceLocation: input.practiceLocation.trim(),
+            city: input.city.trim(),
+          }),
+        });
+
+        await refreshDashboard();
+
+        toast.success("Doctor profile created successfully.");
+
+        return { ok: true };
+      } catch (err) {
+        const message = getErrorMessage(err);
+
+        toast.error("Unable to create doctor profile", {
+          description: message,
+        });
+
+        return { ok: false, error: message };
+      }
+    },
+    [refreshDashboard],
+  );
 
   const updateProfile = useCallback(
     async (input: ProfileUpdateInput): Promise<ActionResult> => {
@@ -390,29 +526,29 @@ export function DoctorDashboardProvider({
         return { ok: false, error: message };
       }
 
+      if (!input.departmentId) {
+        const message = "Please select a department.";
+        toast.error(message);
+        return { ok: false, error: message };
+      }
+
+      if (!input.registrationNumber.trim()) {
+        const message = "Please enter your registration number.";
+        toast.error(message);
+        return { ok: false, error: message };
+      }
+
       try {
         await apiFetch("/doctors/me", {
           method: "PATCH",
           auth: true,
-          body: JSON.stringify({
-            fullName: input.name.trim(),
-            profileImage: input.image.trim(),
-            specialization: input.specialization.trim(),
-            qualifications: input.qualifications
-              .split(",")
-              .map((item) => item.trim())
-              .filter(Boolean),
-            experienceYears: input.experienceYears,
-            consultationFee: input.consultationFee,
-            bio: input.bio.trim(),
-            practiceLocation: input.practiceLocation.trim(),
-            city: input.city.trim(),
-          }),
+          body: JSON.stringify(mapProfileInput(input)),
         });
 
         await refreshDashboard();
 
         toast.success("Profile updated successfully.");
+
         return { ok: true };
       } catch (err) {
         const message = getErrorMessage(err);
@@ -459,9 +595,9 @@ export function DoctorDashboardProvider({
             status: nextStatus,
             ...(nextStatus === "rejected"
               ? {
-                rejectionReason:
-                  reason?.trim() || "Declined by doctor",
-              }
+                  rejectionReason:
+                    reason?.trim() || "Declined by doctor",
+                }
               : {}),
           }),
         });
@@ -559,6 +695,7 @@ export function DoctorDashboardProvider({
         await refreshDashboard();
 
         toast.success("Time slot updated.");
+
         return { ok: true };
       } catch (err) {
         const message = getErrorMessage(err);
@@ -593,6 +730,7 @@ export function DoctorDashboardProvider({
         await refreshDashboard();
 
         toast.success("Time slot removed.");
+
         return { ok: true };
       } catch (err) {
         const message = getErrorMessage(err);
@@ -608,19 +746,22 @@ export function DoctorDashboardProvider({
   );
 
   const activities: DashboardActivity[] = [];
-  if(!todayKey){
-    return <>Loading...</>
+
+  if (!todayKey) {
+    return null;
   }
 
   const value: DoctorDashboardContextValue = {
     todayKey,
     profile,
+    departments,
     appointments,
     slots,
     activities,
     loading,
     error,
     refreshDashboard,
+    createProfile,
     updateProfile,
     changeAppointmentStatus,
     addSlot,

@@ -16,6 +16,8 @@ export type ConsultationType = "In-person" | "Online";
 
 export interface DoctorProfile {
   id: string;
+  departmentId: string;
+  registrationNumber: string;
   name: string;
   email?: string;
   phone?: string;
@@ -37,7 +39,9 @@ export interface ProfileUpdateInput {
   name: string;
   image: string;
   specialization: string;
+  departmentId: string;
   department: string;
+  registrationNumber: string;
   qualifications: string;
   experienceYears: number;
   consultationFee: number;
