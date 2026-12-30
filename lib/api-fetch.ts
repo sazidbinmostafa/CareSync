@@ -40,15 +40,20 @@ export function buildQueryString(
 }
 
 async function resolveApiToken(
-  auth: boolean | "optional",
+  authMode: boolean | "optional",
 ): Promise<string | undefined> {
-  if (!auth || typeof window === "undefined") {
-    return undefined;
+  if (!authMode) return Promise.resolve(undefined);
+
+  // Client-side: use the Better Auth JWT plugin endpoint (cached, no session token exposure).
+  if (typeof window !== "undefined") {
+    return import("@/lib/auth-client").then(async ({ getApiToken }) => {
+      return (await getApiToken()) ?? undefined;
+    });
   }
 
-  const { getApiToken } = await import("@/lib/auth-client");
-
-  return (await getApiToken()) ?? undefined;
+  // Server Components/services should use `apiServerFetch` (or pass `token`) so this
+  // shared module stays safe in client bundles. Returning undefined keeps public calls working.
+  return Promise.resolve(undefined);
 }
 
 function isFormDataBody(body: BodyInit | null | undefined): boolean {
@@ -86,6 +91,12 @@ export async function apiFetch<T>(path: string, options: ApiFetchOptions = {}): 
     typeof providedToken === "string" && providedToken.trim()
       ? providedToken.trim()
       : await resolveApiToken(auth);
+
+  // For explicitly protected client calls, fail early with a clear 401 instead of
+  // sending an anonymous request that the backend will reject.
+  if (auth === true && !token && typeof window !== "undefined") {
+    throw new ApiError("Authentication required", 401, null);
+  }
 
   const mergedHeaders = new Headers(headers);
   if (shouldSetJsonContentType(body) && !mergedHeaders.has("Content-Type")) {

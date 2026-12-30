@@ -33,7 +33,7 @@ export function PatientDashboardShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const { data: session, isPending } = useSession();
-  const { patient, resetDemoData } = usePatientDashboard();
+  const { patient, refreshDashboard } = usePatientDashboard();
 
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -63,7 +63,6 @@ export function PatientDashboardShell({ children }: { children: ReactNode }) {
     setMobileOpen(false);
 
     if (!user) {
-      toast.info("You are viewing the patient demo.");
       router.push("/");
       return;
     }
@@ -112,7 +111,7 @@ export function PatientDashboardShell({ children }: { children: ReactNode }) {
             title={activeItem.title}
             patientName={patient.fullName}
             onMenuClick={() => setMobileOpen(true)}
-            onReset={resetDemoData}
+            onReset={refreshDashboard}
           />
 
           <main className="px-4 py-6 sm:px-6 sm:py-8 xl:px-8">

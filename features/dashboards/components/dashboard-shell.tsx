@@ -1,3 +1,4 @@
+
 "use client";
 
 import Image from "next/image";
@@ -26,7 +27,6 @@ import {
 import { toast } from "sonner";
 
 import { ThemeToggle } from "@/components/layout/theme-toggle";
-import { Button } from "@/components/ui/button";
 import {
   Sheet,
   SheetContent,
@@ -40,14 +40,39 @@ import { useDoctorDashboard } from "@/features/dashboards/context/doctor-dashboa
 import { cn } from "@/lib/utils";
 
 const NAV_ITEMS = [
-  { title: "Overview", href: "/dashboard/operator", icon: LayoutDashboard, exact: true },
-  { title: "Appointments", href: "/dashboard/operator/appointments", icon: CalendarDays },
-  { title: "Schedule", href: "/dashboard/operator/schedule", icon: CalendarClock },
-  { title: "Analytics", href: "/dashboard/operator/analytics", icon: ChartColumn },
-  { title: "Doctor Profile", href: "/dashboard/operator/profile", icon: UserRound },
+  {
+    title: "Overview",
+    href: "/dashboard/operator",
+    icon: LayoutDashboard,
+    exact: true,
+  },
+  {
+    title: "Appointments",
+    href: "/dashboard/operator/appointments",
+    icon: CalendarDays,
+  },
+  {
+    title: "Schedule",
+    href: "/dashboard/operator/schedule",
+    icon: CalendarClock,
+  },
+  {
+    title: "Analytics",
+    href: "/dashboard/operator/analytics",
+    icon: ChartColumn,
+  },
+  {
+    title: "Doctor Profile",
+    href: "/dashboard/operator/profile",
+    icon: UserRound,
+  },
 ] as const;
 
-function getInitials(name: string) {
+function getInitials(name?: string | null): string {
+  if (!name?.trim()) {
+    return "DR";
+  }
+
   return (
     name
       .trim()
@@ -65,8 +90,10 @@ const surfaceThemeToggleClass =
 export function DashboardShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
+
   const { data: session, isPending } = useSession();
-  const { profile, appointments, resetDemoData } = useDoctorDashboard();
+
+  const { profile, appointments, refreshDashboard } = useDoctorDashboard();
 
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -74,8 +101,14 @@ export function DashboardShell({ children }: { children: ReactNode }) {
   const [isSigningOut, setIsSigningOut] = useState(false);
 
   const user = session?.user as
-    | { name?: string | null; email?: string | null; image?: string | null; role?: string | null }
+    | {
+        name?: string | null;
+        email?: string | null;
+        image?: string | null;
+        role?: string | null;
+      }
     | undefined;
+
   const userRole = user ? (user.role ?? "patient") : undefined;
 
   // UX role guard only — backend remains the authorization source of truth.
@@ -85,16 +118,23 @@ export function DashboardShell({ children }: { children: ReactNode }) {
     }
   }, [isPending, userRole, router]);
 
-  const pendingCount = appointments.filter((a) => a.status === "pending").length;
+  const pendingCount = appointments.filter(
+    (appointment) => appointment.status === "pending",
+  ).length;
 
   const isActive = (href: string, exact?: boolean) =>
-    exact ? pathname === href : pathname === href || pathname.startsWith(`${href}/`);
+    exact
+      ? pathname === href
+      : pathname === href || pathname.startsWith(`${href}/`);
 
   const activeItem =
-    NAV_ITEMS.find((item) => isActive(item.href, "exact" in item ? item.exact : false)) ?? NAV_ITEMS[0];
+    NAV_ITEMS.find((item) =>
+      isActive(item.href, "exact" in item ? item.exact : false),
+    ) ?? NAV_ITEMS[0];
 
   const handleLogout = async () => {
     setMobileOpen(false);
+
     if (!user) {
       toast.info("You are not signed in to an operator account.");
       router.push("/");
@@ -102,6 +142,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
     }
 
     setIsSigningOut(true);
+
     try {
       await signOut();
       toast.success("You have been signed out.");
@@ -126,11 +167,20 @@ export function DashboardShell({ children }: { children: ReactNode }) {
     );
   }
 
-  const renderNavLinks = (idPrefix: string, onNavigate?: () => void, isCollapsed = false) => (
+  const renderNavLinks = (
+    idPrefix: string,
+    onNavigate?: () => void,
+    isCollapsed = false,
+  ) => (
     <nav aria-label="Doctor dashboard navigation" className="space-y-1.5">
       {NAV_ITEMS.map((item) => {
         const Icon = item.icon;
-        const active = isActive(item.href, "exact" in item ? item.exact : false);
+
+        const active = isActive(
+          item.href,
+          "exact" in item ? item.exact : false,
+        );
+
         return (
           <Link
             key={item.href}
@@ -149,12 +199,28 @@ export function DashboardShell({ children }: { children: ReactNode }) {
               <motion.span
                 layoutId={`${idPrefix}-active-nav`}
                 className="absolute left-0 top-2 bottom-2 w-1 rounded-r-full bg-[#0875F9]"
-                transition={{ type: "spring", stiffness: 380, damping: 30 }}
+                transition={{
+                  type: "spring",
+                  stiffness: 380,
+                  damping: 30,
+                }}
               />
             ) : null}
-            <Icon className={cn("size-5 shrink-0", active ? "text-brand" : "text-muted-foreground")} />
-            {!isCollapsed ? <span className="flex-1">{item.title}</span> : null}
-            {!isCollapsed && item.title === "Appointments" && pendingCount > 0 ? (
+
+            <Icon
+              className={cn(
+                "size-5 shrink-0",
+                active ? "text-brand" : "text-muted-foreground",
+              )}
+            />
+
+            {!isCollapsed ? (
+              <span className="flex-1">{item.title}</span>
+            ) : null}
+
+            {!isCollapsed &&
+            item.title === "Appointments" &&
+            pendingCount > 0 ? (
               <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-amber-500/15 px-1.5 py-0.5 text-[11px] font-bold text-amber-600 dark:text-amber-300">
                 {pendingCount}
               </span>
@@ -165,42 +231,56 @@ export function DashboardShell({ children }: { children: ReactNode }) {
     </nav>
   );
 
-  const renderDoctorCard = (isCollapsed = false) => (
-    <Link
-      href="/dashboard/operator/profile"
-      onClick={() => setMobileOpen(false)}
-      title={isCollapsed ? profile.name : undefined}
-      className={cn(
-        "flex items-center gap-3 rounded-2xl border border-line bg-surface/70 p-3 transition hover:border-line-brand hover:bg-brand-soft/40",
-        isCollapsed && "justify-center p-2",
-      )}
-    >
-      <span className="relative flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-linear-to-br from-[#0875F9] to-[#08BFAF] text-xs font-bold text-white">
-        {profile.image ? (
-          <Image
-            src={profile.image}
-            alt={profile.name}
-            fill
-            sizes="44px"
-            className="object-cover object-top"
-          />
-        ) : (
-          getInitials(profile.name)
+  const renderDoctorCard = (isCollapsed = false) => {
+    const doctorName = profile?.name?.trim() || user?.name?.trim() || "Doctor";
+
+    const doctorImage = profile?.image || user?.image || null;
+
+    const specialization =
+      profile?.specialization?.trim() || "Medical Professional";
+
+    return (
+      <Link
+        href="/dashboard/operator/profile"
+        onClick={() => setMobileOpen(false)}
+        title={isCollapsed ? doctorName : undefined}
+        className={cn(
+          "flex items-center gap-3 rounded-2xl border border-line bg-surface/70 p-3 transition hover:border-line-brand hover:bg-brand-soft/40",
+          isCollapsed && "justify-center p-2",
         )}
-      </span>
-      {!isCollapsed ? (
-        <span className="min-w-0 flex-1">
-          <span className="flex items-center gap-1 text-sm font-semibold text-foreground">
-            <span className="truncate">{profile.name}</span>
-            {profile.verified ? <BadgeCheck className="size-3.5 shrink-0 text-[#0875F9]" /> : null}
-          </span>
-          <span className="mt-0.5 block truncate text-xs text-muted-foreground">
-            {profile.specialization}
-          </span>
+      >
+        <span className="relative flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-linear-to-br from-[#0875F9] to-[#08BFAF] text-xs font-bold text-white">
+          {doctorImage ? (
+            <Image
+              src={doctorImage}
+              alt={doctorName}
+              fill
+              sizes="44px"
+              className="object-cover object-top"
+            />
+          ) : (
+            getInitials(doctorName)
+          )}
         </span>
-      ) : null}
-    </Link>
-  );
+
+        {!isCollapsed ? (
+          <span className="min-w-0 flex-1">
+            <span className="flex items-center gap-1 text-sm font-semibold text-foreground">
+              <span className="truncate">{doctorName}</span>
+
+              {profile?.verified ? (
+                <BadgeCheck className="size-3.5 shrink-0 text-[#0875F9]" />
+              ) : null}
+            </span>
+
+            <span className="mt-0.5 block truncate text-xs text-muted-foreground">
+              {specialization}
+            </span>
+          </span>
+        ) : null}
+      </Link>
+    );
+  };
 
   return (
     <div className="bg-background pt-20.5 text-foreground">
@@ -219,14 +299,20 @@ export function DashboardShell({ children }: { children: ReactNode }) {
             )}
           >
             {!collapsed ? (
-              <Link href="/" className="flex items-center gap-2.5" aria-label="CareSync home">
+              <Link
+                href="/"
+                className="flex items-center gap-2.5"
+                aria-label="CareSync home"
+              >
                 <span className="flex size-9 items-center justify-center rounded-xl bg-linear-to-br from-[#0875F9] to-[#08BFAF] text-white shadow-md shadow-blue-500/20">
                   <Activity className="size-5" />
                 </span>
+
                 <span>
                   <span className="block text-lg font-bold leading-5 tracking-tight text-[#09265C] dark:text-foreground">
                     Care<span className="text-[#08BFAF]">Sync</span>
                   </span>
+
                   <span className="mt-0.5 block text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
                     Doctor Portal
                   </span>
@@ -237,6 +323,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                 <Activity className="size-5" />
               </span>
             )}
+
             {!collapsed ? (
               <button
                 type="button"
@@ -267,14 +354,20 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                     <PanelLeftOpen className="size-4.5" />
                   </button>
                 </div>
+
                 <div className="flex justify-center">
                   <ThemeToggle className={surfaceThemeToggleClass} />
                 </div>
               </>
             ) : (
               <div className="flex items-center justify-between rounded-xl border border-line bg-surface/50 px-3.5 py-2">
-                <span className="text-xs font-medium text-muted-foreground">Appearance</span>
-                <ThemeToggle className={cn("size-9", surfaceThemeToggleClass)} />
+                <span className="text-xs font-medium text-muted-foreground">
+                  Appearance
+                </span>
+
+                <ThemeToggle
+                  className={cn("size-9", surfaceThemeToggleClass)}
+                />
               </div>
             )}
 
@@ -289,7 +382,10 @@ export function DashboardShell({ children }: { children: ReactNode }) {
               )}
             >
               <LogOut className="size-4.5 shrink-0" />
-              {!collapsed ? <span>{isSigningOut ? "Signing out..." : "Logout"}</span> : null}
+
+              {!collapsed ? (
+                <span>{isSigningOut ? "Signing out..." : "Logout"}</span>
+              ) : null}
             </button>
           </div>
         </aside>
@@ -306,10 +402,12 @@ export function DashboardShell({ children }: { children: ReactNode }) {
               >
                 <Menu className="size-5" />
               </button>
+
               <div className="min-w-0">
                 <p className="hidden text-[11px] font-medium text-muted-foreground sm:block">
                   CareSync / Doctor Dashboard
                 </p>
+
                 <p className="truncate text-sm font-semibold text-foreground sm:mt-0.5">
                   {activeItem.title}
                 </p>
@@ -324,6 +422,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                 title="Pending appointment requests"
               >
                 <Bell className="size-4.5" />
+
                 {pendingCount > 0 ? (
                   <span className="absolute -right-1 -top-1 flex size-4.5 items-center justify-center rounded-full bg-amber-500 text-[10px] font-bold text-white">
                     {pendingCount}
@@ -333,37 +432,39 @@ export function DashboardShell({ children }: { children: ReactNode }) {
 
               <button
                 type="button"
-                onClick={resetDemoData}
-                title="Reset demo data"
-                aria-label="Reset demo data"
+                onClick={refreshDashboard}
+                title="Refresh dashboard"
+                aria-label="Refresh dashboard"
                 className="inline-flex size-10 items-center justify-center rounded-xl border border-line bg-card text-muted-foreground transition hover:bg-accent-soft hover:text-brand"
               >
                 <RotateCcw className="size-4.5" />
               </button>
 
               {isPending ? (
-                <div className="h-10 w-24 animate-pulse rounded-xl bg-muted" aria-hidden="true" />
+                <div
+                  className="h-10 w-24 animate-pulse rounded-xl bg-muted"
+                  aria-hidden="true"
+                />
               ) : user ? (
                 <Link
                   href="/dashboard/operator/profile"
                   className="hidden items-center gap-2 rounded-xl border border-line bg-card py-1.5 pl-1.5 pr-3 transition hover:bg-accent-soft sm:flex"
                 >
                   <span className="flex size-7 items-center justify-center rounded-full bg-brand text-xs font-bold text-white">
-                    {getInitials(user.name ?? "DR")}
+                    {getInitials(user.name)}
                   </span>
+
                   <span className="max-w-28 truncate text-xs font-semibold text-foreground">
                     {user.name ?? "Operator"}
                   </span>
                 </Link>
               ) : (
-                <Button
-                  nativeButton={false}
-                  render={<Link href="/login" />}
-                  variant="outline"
-                  className="hidden h-10 rounded-xl border-line-brand bg-card px-4 text-xs font-semibold text-brand hover:bg-brand-soft sm:inline-flex"
+                <Link
+                  href="/login"
+                  className="hidden h-10 items-center rounded-xl border border-line-brand bg-card px-4 text-xs font-semibold text-brand transition hover:bg-brand-soft sm:inline-flex"
                 >
                   Sign In
-                </Button>
+                </Link>
               )}
 
               <Link
@@ -382,19 +483,27 @@ export function DashboardShell({ children }: { children: ReactNode }) {
               <div className="mb-6 flex items-start justify-between gap-3 rounded-2xl border border-line-brand bg-brand-soft/50 px-4 py-3 text-xs leading-6 text-ink-body">
                 <p className="flex items-start gap-2.5">
                   <Info className="mt-1 size-4 shrink-0 text-brand" />
+
                   <span>
-                    <span className="font-semibold text-foreground">Frontend demo mode.</span>{" "}
+                    <span className="font-semibold text-foreground">
+                      Frontend demo mode.
+                    </span>{" "}
                     {user
                       ? `Signed in as ${user.name ?? user.email}.`
                       : "You are viewing a demo session."}{" "}
-                    All dashboard actions update local mock data only and are not saved to a server.{" "}
+                    All dashboard actions update local mock data only and are
+                    not saved to a server.{" "}
                     {!user ? (
-                      <Link href="/login" className="font-semibold text-brand hover:underline">
+                      <Link
+                        href="/login"
+                        className="font-semibold text-brand hover:underline"
+                      >
                         Sign in
                       </Link>
                     ) : null}
                   </span>
                 </p>
+
                 <button
                   type="button"
                   onClick={() => setNoticeVisible(false)}
@@ -424,10 +533,12 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                 <span className="flex size-9 items-center justify-center rounded-xl bg-linear-to-br from-[#0875F9] to-[#08BFAF] text-white">
                   <Activity className="size-5" />
                 </span>
+
                 <span>
                   Care<span className="text-[#08BFAF]">Sync</span>
                 </span>
               </SheetTitle>
+
               <button
                 type="button"
                 onClick={() => setMobileOpen(false)}
@@ -437,6 +548,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                 <X className="size-4.5" />
               </button>
             </div>
+
             <SheetDescription className="text-xs text-muted-foreground">
               Doctor &amp; Operator Workspace
             </SheetDescription>
@@ -456,6 +568,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
               <ExternalLink className="size-4.5" />
               Back to public website
             </Link>
+
             <button
               type="button"
               onClick={handleLogout}

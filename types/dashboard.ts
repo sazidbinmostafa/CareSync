@@ -1,14 +1,24 @@
-export type AppointmentStatus = "pending" | "confirmed" | "completed" | "rejected";
+export type AppointmentStatus =
+  | "pending"
+  | "confirmed"
+  | "completed"
+  | "rejected"
+  | "cancelled"
+  | "expired";
 
-export type SlotStatus = "available" | "booked" | "blocked";
+export type SlotStatus =
+  | "available"
+  | "held"
+  | "booked"
+  | "blocked";
 
 export type ConsultationType = "In-person" | "Online";
 
 export interface DoctorProfile {
   id: string;
   name: string;
-  email: string;
-  phone: string;
+  email?: string;
+  phone?: string;
   image: string;
   specialization: string;
   department: string;
@@ -25,7 +35,6 @@ export interface DoctorProfile {
 
 export interface ProfileUpdateInput {
   name: string;
-  phone: string;
   image: string;
   specialization: string;
   department: string;
@@ -43,31 +52,38 @@ export interface Appointment {
   patientEmail: string;
   patientPhone: string;
   patientAge: number;
-  date: string; // YYYY-MM-DD (local)
-  startTime: string; // HH:mm (24h)
-  endTime: string; // HH:mm (24h)
+  date: string;
+  startTime: string;
+  endTime: string;
   fee: number;
   status: AppointmentStatus;
   consultationType: ConsultationType;
   reason: string;
+
+  // Optional backend fields
   notes?: string;
   rejectionReason?: string;
-  bookedDayOffset: number; // relative day the booking was created (for relative labels)
+
+  bookedDayOffset: number;
 }
 
 export interface ScheduleSlot {
   id: string;
-  date: string; // YYYY-MM-DD
-  startTime: string; // HH:mm
-  endTime: string; // HH:mm
+  date: string;
+  startTime: string;
+  endTime: string;
   status: SlotStatus;
   appointmentId?: string;
+  consultationFee?: number;
+  consultationMode?: string;
 }
 
 export interface SlotInput {
   date: string;
   startTime: string;
   endTime: string;
+  consultationFee?: number;
+  consultationMode?: string;
   kind?: "available" | "blocked";
 }
 
@@ -76,8 +92,9 @@ export interface DashboardActivity {
   type: "booking" | "status" | "schedule" | "profile";
   title: string;
   description: string;
-  dayOffset: number;
-  timeLabel: string;
+  createdAt: string;
+  timeLabel: string,
+  dayOffset: number,
   status?: AppointmentStatus;
 }
 

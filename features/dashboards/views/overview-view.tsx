@@ -50,7 +50,7 @@ import {
 import type { AppointmentStatus } from "@/types/dashboard";
 
 // Keep the initial server and client hydration snapshots identical.
-const emptySubscribe = () => () => {};
+const emptySubscribe = () => () => { };
 const getClientSnapshot = () => true;
 const getServerSnapshot = () => false;
 
@@ -96,28 +96,28 @@ export function OverviewView() {
   );
 
   if (!isHydrated) {
-  return (
-    <div className="space-y-6">
-      <div className="h-24 animate-pulse rounded-2xl bg-card" />
+    return (
+      <div className="space-y-6">
+        <div className="h-24 animate-pulse rounded-2xl bg-card" />
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {Array.from({ length: 4 }, (_, index) => (
-          <div
-            key={index}
-            className="h-36 animate-pulse rounded-2xl bg-card"
-          />
-        ))}
-      </div>
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          {Array.from({ length: 4 }, (_, index) => (
+            <div
+              key={index}
+              className="h-36 animate-pulse rounded-2xl bg-card"
+            />
+          ))}
+        </div>
 
-      <div className="h-80 animate-pulse rounded-2xl bg-card" />
-
-      <div className="grid gap-6 xl:grid-cols-2">
         <div className="h-80 animate-pulse rounded-2xl bg-card" />
-        <div className="h-80 animate-pulse rounded-2xl bg-card" />
+
+        <div className="grid gap-6 xl:grid-cols-2">
+          <div className="h-80 animate-pulse rounded-2xl bg-card" />
+          <div className="h-80 animate-pulse rounded-2xl bg-card" />
+        </div>
       </div>
-    </div>
-  );
-}
+    );
+  }
 
   // Use the same date for all date-dependent calculations during hydration.
   const dashboardToday = isHydrated ? todayKey : FALLBACK_DATE_KEY;
@@ -140,9 +140,10 @@ export function OverviewView() {
     | { name?: string | null }
     | undefined;
 
-  const greetingName = sessionUser?.name?.trim()
-    ? sessionUser.name
-    : profile.name;
+  const greetingName =
+    sessionUser?.name?.trim() ||
+    profile?.name?.trim() ||
+    "Doctor";
 
   const openDetails = (id: string) => {
     setDetailsId(id);
@@ -203,7 +204,7 @@ export function OverviewView() {
         eyebrow={formatDateLabel(dashboardToday, "long")}
         title={`Welcome back, ${greetingName}`}
         description="Here's what's happening with your consultations, schedule, and practice today."
-        badge={profile.verified ? <VerifiedBadge /> : undefined}
+        badge={profile?.verified ? <VerifiedBadge /> : undefined}
         actions={
           <>
             <Button
