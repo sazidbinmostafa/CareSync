@@ -182,20 +182,16 @@ npm install
 Create a `.env.local` file in the project root.
 
 ```env
-# Backend API
+NEXT_PUBLIC_APP_URL=http://localhost:3000
 NEXT_PUBLIC_API_URL=http://localhost:5000/api/v1
-
-# Better Auth
-BETTER_AUTH_SECRET=your_better_auth_secret
+# MONGODB
+MONGODB_URI=Your-MongoDB-URI
+DATABASE=Database-Name
+# BETTER AUTH
+BETTER_AUTH_SECRET=SECRET
 BETTER_AUTH_URL=http://localhost:3000
-
-# MongoDB
-MONGODB_URI=your_mongodb_connection_string
-DATABASE_NAME=CareSync
-
-# Google OAuth (if enabled)
-GOOGLE_CLIENT_ID=your_google_client_id
-GOOGLE_CLIENT_SECRET=your_google_client_secret
+# IMGBB
+IMGBB_API_KEY=YOUR-IMGBB-API-KEY
 ```
 
 Use the exact environment variable names expected by your Better Auth configuration. Never commit `.env.local` or expose credentials publicly.
@@ -224,18 +220,6 @@ Start the production server:
 npm start
 ```
 
-## 🔐 Test Credentials
-
-The following credentials are provided for assignment evaluation.
-
-| Role | Email | Password |
-|---|---|---|
-| Admin | admin@caresync.com | Admin@1234 |
-| Doctor / Operator | [Add test operator email] | [Add test operator password] |
-| Patient | [Add test patient email] | [Add test patient password] |
-
-**Note:** These are demonstration credentials. Replace placeholders with the actual test accounts before submission. Change default passwords before using any account outside the evaluation environment.
-
 ## 🔗 Backend Integration
 
 The client communicates with the CareSync Express REST API.
@@ -244,12 +228,6 @@ Local API base URL:
 
 ```text
 http://localhost:5000/api/v1
-```
-
-Production API base URL:
-
-```text
-[ADD YOUR DEPLOYED BACKEND API URL]
 ```
 
 The backend handles:
