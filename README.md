@@ -288,16 +288,5 @@ The frontend is deployed using Vercel.
 - Payment verification is performed on the server.
 - AI responses include appropriate medical safety disclaimers.
 
-## 🎯 Assignment Information
-
-- **Assignment ID:** Assignment-10_CAT_0001
-- **Project Name:** CareSync
-- **Project Type:** Full-Stack Healthcare & Telehealth Platform
-- **Frontend:** Next.js + TypeScript
-- **Backend:** Express.js + TypeScript
-- **Database:** MongoDB Atlas
-
-## 👨‍💻 Developer
-
 **CareSync — Making Specialist Healthcare More Accessible.**
 
