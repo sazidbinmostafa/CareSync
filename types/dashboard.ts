@@ -31,6 +31,7 @@ export interface DoctorProfile {
   practiceLocation: string;
   city: string;
   verified: boolean;
+  verificationStatus?: string;
   rating: number;
   reviews: number;
 }
@@ -38,6 +39,7 @@ export interface DoctorProfile {
 export interface ProfileUpdateInput {
   name: string;
   image: string;
+  phone?: string,
   specialization: string;
   departmentId: string;
   department: string;
@@ -55,7 +57,6 @@ export interface Appointment {
   patientName: string;
   patientEmail: string;
   patientPhone: string;
-  patientAge: number;
   date: string;
   startTime: string;
   endTime: string;
@@ -63,12 +64,14 @@ export interface Appointment {
   status: AppointmentStatus;
   consultationType: ConsultationType;
   reason: string;
+  paymentStatus?: string;
 
   // Optional backend fields
   notes?: string;
   rejectionReason?: string;
-
-  bookedDayOffset: number;
+  cancellationReason?: string;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export interface ScheduleSlot {

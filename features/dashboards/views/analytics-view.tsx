@@ -18,21 +18,28 @@ import { RevenueBarChart } from "@/features/dashboards/components/charts/revenue
 import { AppointmentTrendsChart } from "@/features/dashboards/components/charts/appointment-trends-chart";
 import { StatusDonutChart } from "@/features/dashboards/components/charts/status-donut-chart";
 import { formatCurrency } from "@/features/dashboards/utils/date-time";
+import { isVerifiedPaidPayment } from "@/lib/payment-service";
 
 export function AnalyticsView() {
-  const { todayKey, appointments } = useDoctorDashboard();
+  const { todayKey, appointments, payments, error } = useDoctorDashboard();
   const [revenueMonths, setRevenueMonths] = useState<6 | 12>(6);
   const [trendRange, setTrendRange] = useState<"weekly" | "monthly">("monthly");
 
   const completed = appointments.filter((a) => a.status === "completed");
-  const nonRejected = appointments.filter((a) => a.status !== "rejected");
-  const totalRevenue = completed.reduce((sum, a) => sum + a.fee, 0);
-  const completionRate = nonRejected.length
-    ? Math.round((completed.length / nonRejected.length) * 100)
+  const nonCancelled = appointments.filter(
+    (a) => a.status !== "rejected" && a.status !== "cancelled" && a.status !== "expired",
+  );
+  const paidPayments = payments.filter(isVerifiedPaidPayment);
+  const totalRevenue = paidPayments.reduce(
+    (sum, p) => sum + (Number(p.amount) || 0),
+    0,
+  );
+  const completionRate = nonCancelled.length
+    ? Math.round((completed.length / nonCancelled.length) * 100)
     : 0;
-  const avgFee = completed.length ? Math.round(totalRevenue / completed.length) : 0;
+  const avgFee = paidPayments.length ? Math.round(totalRevenue / paidPayments.length) : 0;
 
-  const revenueData = getMonthlyRevenue(appointments, todayKey, revenueMonths);
+  const revenueData = getMonthlyRevenue(payments, todayKey, revenueMonths);
   const rangeRevenue = revenueData.reduce((sum, d) => sum + d.revenue, 0);
   const trendsData =
     trendRange === "monthly"
@@ -45,21 +52,27 @@ export function AnalyticsView() {
       <DashboardPageHeader
         eyebrow="Analytics"
         title="Practice Analytics"
-        description="Track consultation revenue, completed appointments, booking trends, and status breakdown."
+        description="Track verified paid revenue, completed appointments, booking trends, and status breakdown."
       />
+
+      {error ? (
+        <div className="rounded-2xl border border-rose-500/30 bg-rose-500/10 px-5 py-4 text-sm text-rose-700 dark:text-rose-200">
+          {error}
+        </div>
+      ) : null}
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
-          label="Total Revenue"
+          label="Verified Paid Revenue"
           value={formatCurrency(totalRevenue)}
-          subtext="Earned from completed consultations"
+          subtext="From verified paid transactions only"
           icon={Wallet}
           accent="blue"
         />
         <StatCard
           label="Completed Appointments"
           value={String(completed.length)}
-          subtext={`${nonRejected.length} total non-rejected bookings`}
+          subtext={`${nonCancelled.length} active or completed bookings`}
           icon={CheckCircle2}
           accent="teal"
           delay={0.05}
@@ -67,15 +80,15 @@ export function AnalyticsView() {
         <StatCard
           label="Completion Rate"
           value={`${completionRate}%`}
-          subtext="Share of non-rejected bookings completed"
+          subtext="Completed share of non-cancelled/declined bookings"
           icon={Percent}
           accent="amber"
           delay={0.1}
         />
         <StatCard
-          label="Average Revenue / Visit"
+          label="Average per Paid Payment"
           value={formatCurrency(avgFee)}
-          subtext="Mean fee of completed consultations"
+          subtext="Mean of verified paid transactions"
           icon={TrendingUp}
           accent="navy"
           delay={0.15}
@@ -87,7 +100,7 @@ export function AnalyticsView() {
           <CardHeader className="flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <CardTitle className="text-lg font-semibold text-[#09265C] dark:text-foreground">
-                Monthly Revenue
+                Monthly Verified Paid Revenue
               </CardTitle>
               <p className="mt-1 text-xs text-muted-foreground">
                 Last {revenueMonths} months total:{" "}

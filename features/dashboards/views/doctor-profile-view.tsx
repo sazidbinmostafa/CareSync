@@ -1,5 +1,4 @@
-
-"use client";
+﻿"use client";
 
 import Image from "next/image";
 import { useState } from "react";
@@ -8,13 +7,11 @@ import {
   BadgeCheck,
   Briefcase,
   Camera,
-  CheckCircle2,
   Clock3,
   GraduationCap,
   Loader2,
   MapPin,
   Pencil,
-  Phone,
   Plus,
   Save,
   ShieldCheck,
@@ -74,6 +71,7 @@ const EMPTY_PROFILE: ProfileUpdateInput = {
   practiceLocation: "",
   city: "",
 };
+
 
 function toInput(profile: DoctorProfile): ProfileUpdateInput {
   return {
@@ -233,7 +231,7 @@ export function DoctorProfileView() {
         }
         return;
       }
-
+      toast.success("Profile Updated Successfully")
       setIsEditing(false);
       setErrors({});
     } finally {
@@ -574,7 +572,7 @@ function DoctorProfileForm({
                   aria-invalid={!!errors.departmentId}
                   className={cn(
                     inputClass,
-                    "w-full px-3 outline-none focus:border-brand focus:ring-3 focus:ring-brand/15",
+                    "w-full px-3 outline-none focus:border-brand focus:ring-3 focus:ring-brand/15 border input",
                   )}
                 >
                   <option value="">Select department</option>
@@ -664,7 +662,7 @@ function DoctorProfileForm({
               </FormField>
 
               <FormField
-                label="Consultation Fee (৳) *"
+                label="Consultation Fee (à§³) *"
                 htmlFor="doc-fee"
                 error={errors.consultationFee}
               >
@@ -866,13 +864,8 @@ function DoctorProfileDetails({
     },
     {
       label: "Consultation Fee",
-      value: `৳${(profile.consultationFee ?? 0).toLocaleString()}`,
+      value: `à§³${(profile.consultationFee ?? 0).toLocaleString()}`,
       icon: Wallet,
-    },
-    {
-      label: "Phone Number",
-      value: profile.phone || "Not provided",
-      icon: Phone,
     },
     {
       label: "City",
@@ -962,7 +955,9 @@ function DoctorProfileDetails({
               <div>
                 <p className="text-sm font-semibold text-foreground">
                   Verification status:{" "}
-                  {profile.verified ? "Verified" : "Pending"}
+                  {profile.verified
+                    ? "Verified"
+                    : (profile.verificationStatus || "pending")}
                 </p>
 
                 <p className="mt-1 text-xs leading-6 text-muted-foreground">
@@ -1037,3 +1032,4 @@ function DoctorProfileDetails({
     </div>
   );
 }
+

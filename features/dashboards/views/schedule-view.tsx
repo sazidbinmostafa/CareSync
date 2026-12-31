@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useMemo, useState } from "react";
 import {
@@ -27,6 +27,7 @@ import { DashboardPageHeader } from "@/features/dashboards/components/page-heade
 import { AppointmentDetailsSheet } from "@/features/dashboards/components/appointment-details-sheet";
 import {
   addDaysToKey,
+  formatCurrency,
   formatDateLabel,
   formatDayNumber,
   formatTimeRange,
@@ -41,7 +42,7 @@ type FormState =
   | null;
 
 export function ScheduleView() {
-  const { todayKey, slots, appointments, addSlot, updateSlot, removeSlot } = useDoctorDashboard();
+  const { todayKey, slots, appointments, addSlot, updateSlot, removeSlot, blockSlot, unblockSlot } = useDoctorDashboard();
 
   const [dateOverride, setDateOverride] = useState<string | null>(null);
   const [weekOffset, setWeekOffset] = useState(0);
@@ -106,18 +107,20 @@ export function ScheduleView() {
       date: slot.date,
       startTime: slot.startTime,
       endTime: slot.endTime,
+      consultationFee: slot.consultationFee,
+      consultationMode: slot.consultationMode,
       kind: "available",
     });
     setForm({ mode: "edit", slotId: slot.id });
     setConfirmDeleteId(null);
   };
 
-  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!form) return;
 
     const result =
-      form.mode === "add" ? addSlot(draft) : updateSlot(form.slotId, draft);
+      form.mode === "add" ? await addSlot(draft) : await updateSlot(form.slotId, draft);
     if (result.ok) {
       setDateOverride(draft.date);
       setWeekOffset(0);
@@ -312,6 +315,26 @@ export function ScheduleView() {
                     className="h-11 rounded-xl border-line bg-background text-sm"
                   />
                 </div>
+                <div className="space-y-2">
+                  <Label htmlFor="slot-fee" className="text-xs font-semibold text-foreground">
+                    Fee (BDT, optional)
+                  </Label>
+                  <Input
+                    id="slot-fee"
+                    type="number"
+                    min={0}
+                    step={50}
+                    placeholder="Doctor default"
+                    value={draft.consultationFee ?? ""}
+                    onChange={(e) =>
+                      setDraft((prev) => ({
+                        ...prev,
+                        consultationFee: e.target.value === "" ? undefined : Number(e.target.value),
+                      }))
+                    }
+                    className="h-11 rounded-xl border-line bg-background text-sm"
+                  />
+                </div>
                 {form.mode === "add" ? (
                   <div className="space-y-2">
                     <Label className="text-xs font-semibold text-foreground">Slot type</Label>
@@ -380,7 +403,7 @@ export function ScheduleView() {
             </CardTitle>
           </div>
           <div className="flex flex-wrap gap-1.5">
-            {(["all", "available", "booked", "blocked"] as const).map((filter) => (
+            {(["all", "available", "booked", "blocked", ...(dateSlots.some((s) => s.status === "held") ? (["held"] as const) : [])]).map((filter) => (
               <button
                 key={filter}
                 type="button"
@@ -434,7 +457,12 @@ export function ScheduleView() {
                         </p>
                         <SlotStatusBadge status={slot.status} />
                       </div>
-                      <p className="mt-2 text-xs text-muted-foreground">{duration} minutes duration</p>
+                      <p className="mt-2 text-xs text-muted-foreground">
+                        {duration} minutes
+                        {slot.consultationFee !== undefined
+                          ? ` • Fee: ${formatCurrency(slot.consultationFee)}`
+                          : ""}
+                      </p>
 
                       {linkedAppointment ? (
                         <div className="mt-3 flex items-center justify-between rounded-xl border border-line bg-card px-3 py-2.5">
@@ -456,8 +484,8 @@ export function ScheduleView() {
                       ) : null}
                     </div>
 
-                    {slot.status === "available" ? (
-                      <div className="mt-4 flex items-center justify-end gap-2 border-t border-line/70 pt-3">
+                    {slot.status === "available" || slot.status === "blocked" ? (
+                      <div className="mt-4 flex flex-wrap items-center justify-end gap-2 border-t border-line/70 pt-3">
                         {isConfirming ? (
                           <>
                             <span className="mr-auto text-xs font-medium text-rose-600 dark:text-rose-300">
@@ -476,8 +504,8 @@ export function ScheduleView() {
                               type="button"
                               size="sm"
                               variant="destructive"
-                              onClick={() => {
-                                removeSlot(slot.id);
+                              onClick={async () => {
+                                await removeSlot(slot.id);
                                 setConfirmDeleteId(null);
                               }}
                               className="h-8 rounded-lg px-2.5 text-xs font-semibold"
@@ -487,21 +515,45 @@ export function ScheduleView() {
                           </>
                         ) : (
                           <>
-                            <Button
-                              type="button"
-                              size="sm"
-                              variant="outline"
-                              onClick={() => openEditForm(slot)}
-                              className="h-8 rounded-lg px-3 text-xs font-semibold text-foreground"
-                            >
-                              <Pencil className="mr-1.5 size-3.5" />
-                              Edit
-                            </Button>
+                            {slot.status === "available" ? (
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                onClick={() => openEditForm(slot)}
+                                className="h-8 rounded-lg px-3 text-xs font-semibold text-foreground"
+                              >
+                                <Pencil className="mr-1.5 size-3.5" />
+                                Edit
+                              </Button>
+                            ) : null}
+                            {slot.status === "available" ? (
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                onClick={() => void blockSlot(slot.id)}
+                                className="h-8 rounded-lg px-3 text-xs font-semibold text-foreground"
+                              >
+                                Block
+                              </Button>
+                            ) : (
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                onClick={() => void unblockSlot(slot.id)}
+                                className="h-8 rounded-lg px-3 text-xs font-semibold text-brand"
+                              >
+                                Unblock
+                              </Button>
+                            )}
                             <Button
                               type="button"
                               size="sm"
                               variant="outline"
                               onClick={() => setConfirmDeleteId(slot.id)}
+                              aria-label="Remove slot"
                               className="h-8 rounded-lg border-rose-500/20 px-2.5 text-xs font-semibold text-rose-600 hover:bg-rose-500/10 dark:text-rose-300"
                             >
                               <Trash2 className="size-3.5" />
@@ -514,7 +566,7 @@ export function ScheduleView() {
                       <p className="mt-4 border-t border-line/70 pt-3 text-[11px] text-muted-foreground">
                         {slot.status === "booked"
                           ? "Booked slots are linked to patient appointments."
-                          : "Blocked slots are unavailable for patient booking."}
+                          : "Temporarily held for checkout and cannot be modified."}
                       </p>
                     )}
                   </div>
@@ -533,3 +585,4 @@ export function ScheduleView() {
     </div>
   );
 }
+

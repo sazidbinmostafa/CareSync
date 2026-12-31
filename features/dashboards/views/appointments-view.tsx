@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -35,10 +35,24 @@ const STATUS_TABS: { value: AppointmentStatus | "all"; label: string }[] = [
   { value: "confirmed", label: "Confirmed" },
   { value: "completed", label: "Completed" },
   { value: "rejected", label: "Rejected" },
+  { value: "cancelled", label: "Cancelled" },
+  { value: "expired", label: "Expired" },
 ];
 
 function isAppointmentStatus(value: string | null): value is AppointmentStatus {
-  return value === "pending" || value === "confirmed" || value === "completed" || value === "rejected";
+  return (
+    value === "pending" ||
+    value === "confirmed" ||
+    value === "completed" ||
+    value === "rejected" ||
+    value === "cancelled" ||
+    value === "expired"
+  );
+}
+
+function formatPaymentStatus(value?: string) {
+  if (!value) return "Unpaid";
+  return value.charAt(0).toUpperCase() + value.slice(1);
 }
 
 function getInitials(name: string) {
@@ -53,7 +67,7 @@ function getInitials(name: string) {
 export function AppointmentsView() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { todayKey, appointments, changeAppointmentStatus } = useDoctorDashboard();
+  const { todayKey, appointments, loading, error, refreshDashboard, changeAppointmentStatus } = useDoctorDashboard();
 
   const statusParam = searchParams.get("status");
   const status: AppointmentStatus | "all" = isAppointmentStatus(statusParam)
@@ -66,6 +80,7 @@ export function AppointmentsView() {
   const [date, setDate] = useState("");
   const [detailsId, setDetailsId] = useState<string | null>(null);
   const [detailsOpen, setDetailsOpen] = useState(false);
+  const [detailsReject, setDetailsReject] = useState(false);
 
   const setStatusFilter = (nextStatus: AppointmentStatus | "all") => {
     const params = new URLSearchParams(searchParams.toString());
@@ -91,6 +106,8 @@ export function AppointmentsView() {
       confirmed: 0,
       completed: 0,
       rejected: 0,
+      cancelled: 0,
+      expired: 0,
     };
     for (const apt of appointments) base[apt.status] += 1;
     return base;
@@ -102,41 +119,45 @@ export function AppointmentsView() {
     setStatusFilter("all");
   };
 
-  const openDetails = (id: string) => {
+  const openDetails = (id: string, reject = false) => {
     setDetailsId(id);
+    setDetailsReject(reject);
     setDetailsOpen(true);
   };
 
-  const renderActions = (aptId: string, aptStatus: AppointmentStatus) => (
+  const renderActions = (apt: { id: string; status: AppointmentStatus; paymentStatus?: string }) => (
     <div className="flex flex-wrap items-center justify-end gap-1.5">
-      {aptStatus === "pending" ? (
+      {apt.status === "pending" ? (
         <>
           <Button
             type="button"
             size="sm"
-            onClick={() => changeAppointmentStatus(aptId, "confirmed")}
+            onClick={() => void changeAppointmentStatus(apt.id, "confirmed")}
             className="h-8 rounded-lg bg-[#0875F9] px-3 text-xs font-semibold text-white hover:bg-[#0666dd]"
           >
             <Check className="mr-1 size-3.5" />
             Accept
           </Button>
+          {apt.paymentStatus !== "paid" ? (
           <Button
             type="button"
             size="sm"
             variant="outline"
-            onClick={() => changeAppointmentStatus(aptId, "rejected")}
+            onClick={() => openDetails(apt.id, true)}
+            aria-label="Reject appointment request"
             className="h-8 rounded-lg border-rose-500/25 px-2.5 text-xs font-semibold text-rose-600 hover:bg-rose-500/10 dark:text-rose-300"
           >
             <X className="size-3.5" />
             <span className="sr-only">Reject</span>
           </Button>
+          ) : null}
         </>
       ) : null}
-      {aptStatus === "confirmed" ? (
+      {apt.status === "confirmed" ? (
         <Button
           type="button"
           size="sm"
-          onClick={() => changeAppointmentStatus(aptId, "completed")}
+          onClick={() => void changeAppointmentStatus(apt.id, "completed")}
           className="h-8 rounded-lg bg-[#08BFAF] px-3 text-xs font-semibold text-white hover:opacity-90"
         >
           <Check className="mr-1 size-3.5" />
@@ -147,7 +168,7 @@ export function AppointmentsView() {
         type="button"
         size="sm"
         variant="outline"
-        onClick={() => openDetails(aptId)}
+        onClick={() => openDetails(apt.id)}
         className="h-8 rounded-lg border-line bg-card px-2.5 text-xs font-semibold text-foreground hover:bg-accent-soft"
       >
         <Eye className="size-3.5" />
@@ -252,10 +273,32 @@ export function AppointmentsView() {
           <p className="text-sm font-semibold text-foreground">
             {filtered.length} appointment{filtered.length === 1 ? "" : "s"}
           </p>
-          <p className="text-xs text-muted-foreground">Demo state updates locally</p>
+          <p className="text-xs text-muted-foreground">Updates are saved to CareSync</p>
         </div>
 
-        {filtered.length === 0 ? (
+        {error ? (
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line bg-rose-500/10 px-6 py-4 text-sm text-rose-700 dark:text-rose-200">
+            <span>{error}</span>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={loading}
+              onClick={() => void refreshDashboard().catch(() => undefined)}
+              className="rounded-xl"
+            >
+              Retry
+            </Button>
+          </div>
+        ) : null}
+
+        {loading && appointments.length === 0 ? (
+          <div className="space-y-3 p-6" aria-busy="true">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <div key={i} className="h-16 animate-pulse rounded-2xl bg-surface" />
+            ))}
+          </div>
+        ) : filtered.length === 0 ? (
           <div className="px-6 py-16 text-center">
             <p className="text-base font-semibold text-foreground">No matching appointments</p>
             <p className="mt-2 text-sm text-muted-foreground">
@@ -325,11 +368,14 @@ export function AppointmentsView() {
                       </td>
                       <td className="px-4 py-4 font-bold text-[#09265C] dark:text-foreground">
                         {formatCurrency(apt.fee)}
+                        <span className="mt-1 block text-[11px] font-normal text-muted-foreground">
+                          Payment: {formatPaymentStatus(apt.paymentStatus)}
+                        </span>
                       </td>
                       <td className="px-4 py-4">
                         <AppointmentStatusBadge status={apt.status} />
                       </td>
-                      <td className="px-6 py-4">{renderActions(apt.id, apt.status)}</td>
+                      <td className="px-6 py-4">{renderActions(apt)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -348,7 +394,7 @@ export function AppointmentsView() {
                       <div>
                         <p className="text-sm font-semibold text-foreground">{apt.patientName}</p>
                         <p className="text-xs text-muted-foreground">
-                          {apt.consultationType} • {apt.patientAge} yrs
+                          {apt.consultationType} • Payment: {formatPaymentStatus(apt.paymentStatus)}
                         </p>
                       </div>
                     </div>
@@ -361,7 +407,7 @@ export function AppointmentsView() {
                     </span>
                     <span className="font-bold text-foreground">{formatCurrency(apt.fee)}</span>
                   </div>
-                  {renderActions(apt.id, apt.status)}
+                  {renderActions(apt)}
                 </div>
               ))}
             </div>
@@ -372,8 +418,15 @@ export function AppointmentsView() {
       <AppointmentDetailsSheet
         appointmentId={detailsId}
         open={detailsOpen}
-        onOpenChange={setDetailsOpen}
+        initialRejectMode={detailsReject}
+        onOpenChange={(open) => {
+          setDetailsOpen(open);
+          if (!open) setDetailsReject(false);
+        }}
       />
     </div>
   );
 }
+
+
+

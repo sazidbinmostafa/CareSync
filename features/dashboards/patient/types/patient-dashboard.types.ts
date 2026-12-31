@@ -1,15 +1,16 @@
-
-export type AppointmentStatus =
+﻿export type AppointmentStatus =
   | "confirmed"
   | "pending"
   | "completed"
-  | "cancelled";
+  | "cancelled"
+  | "rejected";
 
 export type PaymentStatus =
   | "paid"
   | "pending"
   | "failed"
-  | "refunded";
+  | "refunded"
+  | "initiated";
 
 export interface PatientInfo {
   id: string;
@@ -30,6 +31,10 @@ export interface PatientAppointment {
   consultationFee: number;
   consultationType: "online" | "in-person";
   status: AppointmentStatus;
+  paymentStatus?: "unpaid" | "paid" | "failed" | "refunded" | string;
+  reason?: string;
+  rejectionReason?: string;
+  cancellationReason?: string;
 }
 
 export interface PatientPayment {
@@ -38,11 +43,14 @@ export interface PatientPayment {
   doctorName: string;
   specialty: string;
   amount: number;
+  currency: string;
   paymentDate: string;
   paymentMethod: string;
   transactionId: string;
-  status: PaymentStatus;
+  status: PaymentStatus | string;
+  invoiceAvailable: boolean;
   invoiceUrl?: string;
+  paidAt?: string | null;
 }
 
 export interface SavedDoctor {

@@ -52,8 +52,8 @@ export function PatientHeader({
         <button
           type="button"
           onClick={onReset}
-          title="Reset demo data"
-          aria-label="Reset demo data"
+          title="Refresh dashboard"
+          aria-label="Refresh dashboard"
           className="inline-flex size-10 items-center justify-center rounded-xl border border-line bg-card text-muted-foreground transition hover:bg-accent-soft hover:text-brand"
         >
           <RotateCcw className="size-4.5" />

@@ -1,17 +1,24 @@
-
-"use client";
+﻿"use client";
 
 import {
   createContext,
   useCallback,
   useContext,
   useEffect,
+  useMemo,
   useState,
+  useSyncExternalStore,
   type ReactNode,
 } from "react";
 import { toast } from "sonner";
 
-import { apiFetch } from "@/lib/api-fetch";
+import { ApiError, apiFetch } from "@/lib/api-fetch";
+import { useSession } from "@/lib/auth-client";
+import { getOperatorAppointments } from "@/lib/appointment-service";
+import {
+  getOperatorPayments,
+  type PaymentDto,
+} from "@/lib/payment-service";
 
 import type {
   ActionResult,
@@ -31,8 +38,10 @@ import {
 } from "@/features/dashboards/services/dashboard-service";
 
 import {
+  diffDaysKey,
   formatDateLabel,
   formatTime12h,
+  toDateKey,
 } from "@/features/dashboards/utils/date-time";
 
 interface DepartmentOption {
@@ -46,6 +55,7 @@ interface DoctorDashboardContextValue {
   profile: DoctorProfile | null;
   departments: DepartmentOption[];
   appointments: Appointment[];
+  payments: PaymentDto[];
   slots: ScheduleSlot[];
   activities: DashboardActivity[];
   loading: boolean;
@@ -61,6 +71,8 @@ interface DoctorDashboardContextValue {
   addSlot: (input: SlotInput) => Promise<ActionResult>;
   updateSlot: (id: string, input: SlotInput) => Promise<ActionResult>;
   removeSlot: (id: string) => Promise<ActionResult>;
+  blockSlot: (id: string) => Promise<ActionResult>;
+  unblockSlot: (id: string) => Promise<ActionResult>;
 }
 
 const DoctorDashboardContext =
@@ -78,21 +90,39 @@ interface DashboardData {
   profile: DoctorProfile | null;
   departments: DepartmentOption[];
   appointments: Appointment[];
+  payments: PaymentDto[];
   slots: ScheduleSlot[];
   errors: string[];
 }
+
+const APPOINTMENT_STATUSES: readonly AppointmentStatus[] = [
+  "pending",
+  "confirmed",
+  "completed",
+  "rejected",
+  "cancelled",
+  "expired",
+];
+
+const SLOT_STATUSES = ["available", "held", "booked", "blocked"] as const;
 
 function getErrorMessage(error: unknown): string {
   if (error instanceof Error) return error.message;
   return "Something went wrong. Please try again.";
 }
 
+function getErrorStatus(error: unknown): number | undefined {
+  if (error instanceof ApiError) return error.status;
+  if (isRecord(error) && typeof error.status === "number") return error.status;
+  return undefined;
+}
+
 function isRecord(value: unknown): value is ApiRecord {
-  return typeof value === "object" && value !== null;
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 function isNotFoundError(error: unknown): boolean {
-  return isRecord(error) && error.status === 404;
+  return getErrorStatus(error) === 404;
 }
 
 function unwrapData<T>(response: ApiResponse<T> | T): T {
@@ -104,17 +134,21 @@ function unwrapData<T>(response: ApiResponse<T> | T): T {
 }
 
 function getArray<T>(response: unknown, keys: string[]): T[] {
-  const data = unwrapData(response as ApiResponse<unknown>);
+  if (Array.isArray(response)) return response as T[];
 
+  if (isRecord(response)) {
+    for (const key of keys) {
+      if (Array.isArray(response[key])) return response[key] as T[];
+    }
+  }
+
+  const data = unwrapData(response as ApiResponse<unknown>);
   if (Array.isArray(data)) return data as T[];
 
   if (isRecord(data)) {
     for (const key of keys) {
       const value = data[key];
-
-      if (Array.isArray(value)) {
-        return value as T[];
-      }
+      if (Array.isArray(value)) return value as T[];
     }
   }
 
@@ -123,6 +157,13 @@ function getArray<T>(response: unknown, keys: string[]): T[] {
 
 function getString(value: unknown, fallback = ""): string {
   return typeof value === "string" ? value : fallback;
+}
+
+function firstString(...values: unknown[]): string {
+  for (const value of values) {
+    if (typeof value === "string" && value.trim().length > 0) return value.trim();
+  }
+  return "";
 }
 
 function getNumber(value: unknown, fallback = 0): number {
@@ -148,16 +189,14 @@ function mapDoctorProfile(data: unknown): DoctorProfile {
     id: getString(profile.id, getString(profile._id)),
     departmentId: getString(profile.departmentId),
     registrationNumber: getString(profile.registrationNumber),
-    name: getString(profile.fullName, getString(profile.name)),
-    email: getString(profile.email),
-    phone: getString(profile.phone),
-    image: getString(profile.profileImage, getString(profile.image)),
+    name: firstString(profile.fullName, profile.name),
+    image: firstString(profile.profileImage, profile.image),
     specialization: getString(profile.specialization),
     department: getString(
       profile.departmentName,
       getString(profile.department),
     ),
-    qualifications: getString(
+    qualifications: firstString(
       profile.qualificationsText,
       qualifications.join(", "),
     ),
@@ -170,15 +209,16 @@ function mapDoctorProfile(data: unknown): DoctorProfile {
       getNumber(profile.fee),
     ),
     bio: getString(profile.bio),
-    practiceLocation: getString(
+    practiceLocation: firstString(
       profile.practiceLocation,
-      getString(profile.location),
+      profile.location,
     ),
     city: getString(profile.city),
     verified:
       profile.verified === true ||
       (profile.verificationStatus === "approved" &&
         profile.status !== "suspended"),
+    verificationStatus: getString(profile.verificationStatus) || undefined,
     rating: getNumber(profile.rating),
     reviews: getNumber(profile.reviews),
   };
@@ -193,39 +233,49 @@ function mapDepartment(data: ApiRecord): DepartmentOption {
 }
 
 function mapAppointment(data: ApiRecord): Appointment {
+  const patient = isRecord(data.patient) ? data.patient : null;
+  const rawStatus = getString(data.status, "pending") as AppointmentStatus;
+  const status = APPOINTMENT_STATUSES.includes(rawStatus)
+    ? rawStatus
+    : "pending";
+  const rawMode = getString(data.consultationType).toLowerCase();
+
   return {
     id: getString(data.id, getString(data._id)),
-    patientName: getString(data.patientName),
-    patientEmail: getString(data.patientEmail),
-    patientPhone: getString(data.patientPhone),
-    patientAge: getNumber(data.patientAge),
-    date: getString(data.date),
-    startTime: getString(data.startTime),
+    patientName: firstString(patient?.name, data.patientName) || "Patient",
+    patientEmail: firstString(patient?.email, data.patientEmail),
+    patientPhone: firstString(patient?.phone, data.patientPhone),
+    date: firstString(data.appointmentDate, data.date),
+    startTime: firstString(data.startTime, data.appointmentTime),
     endTime: getString(data.endTime),
-    fee: getNumber(data.fee, getNumber(data.consultationFee)),
-    status: getString(data.status, "pending") as AppointmentStatus,
-    consultationType: getString(
-      data.consultationType,
-      "In-person",
-    ) as Appointment["consultationType"],
+    fee: getNumber(data.consultationFee, getNumber(data.fee)),
+    status,
+    consultationType: rawMode === "online" ? "Online" : "In-person",
     reason: getString(data.reason),
+    paymentStatus: getString(data.paymentStatus) || undefined,
     notes: getString(data.notes) || undefined,
     rejectionReason: getString(data.rejectionReason) || undefined,
-    bookedDayOffset: 0,
+    cancellationReason: getString(data.cancellationReason) || undefined,
+    createdAt: getString(data.createdAt) || undefined,
+    updatedAt: getString(data.updatedAt) || undefined,
   };
 }
 
 function mapSlot(data: ApiRecord): ScheduleSlot {
+  const rawStatus = getString(data.status, "available") as ScheduleSlot["status"];
   return {
     id: getString(data.id, getString(data._id)),
     date: getString(data.date),
     startTime: getString(data.startTime),
     endTime: getString(data.endTime),
-    status: getString(
-      data.status,
-      "available",
-    ) as ScheduleSlot["status"],
+    status: SLOT_STATUSES.includes(rawStatus) ? rawStatus : "available",
     appointmentId: getString(data.appointmentId) || undefined,
+    consultationFee:
+      typeof data.consultationFee === "number" &&
+      Number.isFinite(data.consultationFee)
+        ? data.consultationFee
+        : undefined,
+    consultationMode: getString(data.consultationMode) || undefined,
   };
 }
 
@@ -235,6 +285,14 @@ function mapSlotInput(input: SlotInput): string {
     startTime: input.startTime,
     endTime: input.endTime,
     status: input.kind === "blocked" ? "blocked" : "available",
+    ...(typeof input.consultationFee === "number" &&
+    Number.isFinite(input.consultationFee) &&
+    input.consultationFee >= 0
+      ? { consultationFee: input.consultationFee }
+      : {}),
+    ...(input.consultationMode && input.consultationMode.trim()
+      ? { consultationMode: input.consultationMode.trim() }
+      : {}),
   });
 }
 
@@ -244,7 +302,6 @@ function mapProfileInput(input: ProfileUpdateInput) {
     profileImage: input.image.trim(),
     specialization: input.specialization.trim(),
     departmentId: input.departmentId,
-    departmentName: input.department,
     registrationNumber: input.registrationNumber.trim(),
     qualifications: input.qualifications
       .split(",")
@@ -259,26 +316,25 @@ function mapProfileInput(input: ProfileUpdateInput) {
 }
 
 function getTodayKey(): string {
-  const now = new Date();
-
-  const year = now.getFullYear();
-  const month = String(now.getMonth() + 1).padStart(2, "0");
-  const day = String(now.getDate()).padStart(2, "0");
-
-  return `${year}-${month}-${day}`;
+  return toDateKey(new Date());
 }
+
+const emptySubscribe = () => () => {};
+const getServerTodayKey = () => "";
 
 async function fetchDashboardData(): Promise<DashboardData> {
   const [
     profileResult,
     appointmentResult,
+    paymentResult,
     slotResult,
     departmentResult,
   ] = await Promise.allSettled([
     apiFetch<unknown>("/doctors/me", { auth: true }),
-    apiFetch<unknown>("/operator/appointments", { auth: true }),
-    apiFetch<unknown>("/operator/slots", { auth: true }),
-    apiFetch<unknown>("/departments"),
+    getOperatorAppointments(),
+    getOperatorPayments(),
+    apiFetch<unknown>("/slots/my", { auth: true }),
+    apiFetch<unknown>("/departments", { query: { limit: 100 } }),
   ]);
 
   const errors: string[] = [];
@@ -286,10 +342,10 @@ async function fetchDashboardData(): Promise<DashboardData> {
   let profile: DoctorProfile | null = null;
   let departments: DepartmentOption[] = [];
   let appointments: Appointment[] = [];
+  let payments: PaymentDto[] = [];
   let slots: ScheduleSlot[] = [];
 
-  // A missing doctor profile is a normal state.
-  // It should not be treated as a dashboard loading error.
+  // A missing doctor profile (404) is a normal state for new operator accounts.
   if (profileResult.status === "fulfilled") {
     try {
       profile = mapDoctorProfile(profileResult.value);
@@ -303,26 +359,28 @@ async function fetchDashboardData(): Promise<DashboardData> {
   }
 
   if (appointmentResult.status === "fulfilled") {
-    try {
-      appointments = getArray<ApiRecord>(
-        appointmentResult.value,
-        ["appointments"],
-      ).map(mapAppointment);
-    } catch (error) {
-      errors.push(`Appointments: ${getErrorMessage(error)}`);
-    }
+    appointments = appointmentResult.value.map((item) =>
+      mapAppointment(item as unknown as ApiRecord),
+    );
   } else {
     errors.push(
       `Appointments: ${getErrorMessage(appointmentResult.reason)}`,
     );
   }
 
+  if (paymentResult.status === "fulfilled") {
+    payments = paymentResult.value;
+  } else {
+    const status = getErrorStatus(paymentResult.reason);
+    // Operators without a doctor profile have no scoped payments yet.
+    if (status !== 400 && status !== 404) {
+      errors.push(`Payments: ${getErrorMessage(paymentResult.reason)}`);
+    }
+  }
+
   if (slotResult.status === "fulfilled") {
     try {
-      slots = getArray<ApiRecord>(
-        slotResult.value,
-        ["slots"],
-      ).map(mapSlot);
+      slots = getArray<ApiRecord>(slotResult.value, ["slots"]).map(mapSlot);
     } catch (error) {
       errors.push(`Schedule: ${getErrorMessage(error)}`);
     }
@@ -354,9 +412,51 @@ async function fetchDashboardData(): Promise<DashboardData> {
     profile,
     departments,
     appointments,
+    payments,
     slots,
     errors,
   };
+}
+
+const ACTIVITY_TITLES: Record<AppointmentStatus, string> = {
+  pending: "New appointment request",
+  confirmed: "Appointment confirmed",
+  completed: "Appointment completed",
+  rejected: "Appointment rejected",
+  cancelled: "Appointment cancelled",
+  expired: "Appointment expired",
+};
+
+function buildActivities(
+  appointments: Appointment[],
+  todayKey: string,
+): DashboardActivity[] {
+  return appointments
+    .map((apt) => {
+      const stamp = apt.updatedAt || apt.createdAt || "";
+      const date = stamp ? new Date(stamp) : null;
+      if (!date || Number.isNaN(date.getTime())) return null;
+      const iso = date.toISOString();
+      const dayOffset = diffDaysKey(todayKey, toDateKey(date));
+      return {
+        id: `${apt.id}-${apt.status}`,
+        type: apt.status === "pending" ? ("booking" as const) : ("status" as const),
+        title: ACTIVITY_TITLES[apt.status] ?? "Appointment updated",
+        description: `${apt.patientName} • ${formatDateLabel(apt.date)} at ${formatTime12h(apt.startTime)}`,
+        createdAt: iso,
+        timeLabel: date.toLocaleTimeString("en-US", {
+          hour: "numeric",
+          minute: "2-digit",
+        }),
+        dayOffset,
+        status: apt.status,
+        sortMs: date.getTime(),
+      };
+    })
+    .filter((item): item is NonNullable<typeof item> => item !== null)
+    .sort((a, b) => b.sortMs - a.sortMs)
+    .slice(0, 6)
+    .map(({ sortMs: _sortMs, ...item }) => item);
 }
 
 export function DoctorDashboardProvider({
@@ -364,26 +464,29 @@ export function DoctorDashboardProvider({
 }: {
   children: ReactNode;
 }) {
+  const { data: session, isPending: sessionPending } = useSession();
+  const userRole = (session?.user as { role?: string | null } | undefined)?.role;
+  const canLoad =
+    !sessionPending && Boolean(session?.user) && userRole === "operator";
+
   const [profile, setProfile] = useState<DoctorProfile | null>(null);
   const [departments, setDepartments] = useState<DepartmentOption[]>([]);
   const [appointments, setAppointments] = useState<Appointment[]>([]);
+  const [payments, setPayments] = useState<PaymentDto[]>([]);
   const [slots, setSlots] = useState<ScheduleSlot[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [todayKey, setTodayKey] = useState<string | null>(null);
-
-  useEffect(() => {
-    const timer = window.setTimeout(() => {
-      setTodayKey(getTodayKey());
-    }, 0);
-
-    return () => window.clearTimeout(timer);
-  }, []);
+  const todayKey = useSyncExternalStore(
+    emptySubscribe,
+    getTodayKey,
+    getServerTodayKey,
+  );
 
   const applyDashboardData = useCallback((data: DashboardData) => {
     setProfile(data.profile);
     setDepartments(data.departments);
     setAppointments(data.appointments);
+    setPayments(data.payments);
     setSlots(data.slots);
 
     const nextError = data.errors.length
@@ -393,13 +496,17 @@ export function DoctorDashboardProvider({
     setError(nextError);
 
     if (nextError) {
-      toast.error("Some dashboard data could not be loaded.", {
-        description: nextError,
-      });
+      console.error("Doctor dashboard partial load error:", nextError);
     }
   }, []);
 
   useEffect(() => {
+    if (sessionPending) return;
+
+    if (!canLoad) {
+      return;
+    }
+
     let cancelled = false;
 
     const load = async () => {
@@ -414,9 +521,7 @@ export function DoctorDashboardProvider({
           const message = getErrorMessage(err);
           setError(message);
 
-          toast.error("Unable to load dashboard", {
-            description: message,
-          });
+          console.error("Unable to load doctor dashboard:", message);
         }
       } finally {
         if (!cancelled) {
@@ -430,9 +535,10 @@ export function DoctorDashboardProvider({
     return () => {
       cancelled = true;
     };
-  }, [applyDashboardData]);
+  }, [canLoad, sessionPending, applyDashboardData]);
 
   const refreshDashboard = useCallback(async () => {
+    if (!canLoad) return;
     setLoading(true);
 
     try {
@@ -446,7 +552,7 @@ export function DoctorDashboardProvider({
     } finally {
       setLoading(false);
     }
-  }, [applyDashboardData]);
+  }, [canLoad, applyDashboardData]);
 
   const createProfile = useCallback(
     async (input: ProfileUpdateInput): Promise<ActionResult> => {
@@ -474,27 +580,12 @@ export function DoctorDashboardProvider({
         await apiFetch("/doctors/profile", {
           method: "POST",
           auth: true,
-          body: JSON.stringify({
-            name: input.name.trim(),
-            specialization: input.specialization.trim(),
-            departmentId: input.departmentId,
-            qualifications: input.qualifications
-              .split(",")
-              .map((item) => item.trim())
-              .filter(Boolean),
-            registrationNumber: input.registrationNumber.trim(),
-            consultationFee: input.consultationFee,
-            profileImage: input.image.trim(),
-            experience: input.experienceYears,
-            bio: input.bio.trim(),
-            practiceLocation: input.practiceLocation.trim(),
-            city: input.city.trim(),
-          }),
+          body: JSON.stringify(mapProfileInput(input)),
         });
 
         await refreshDashboard();
 
-        toast.success("Doctor profile created successfully.");
+        toast.success("Doctor profile created. It is pending admin verification before appearing publicly.");
 
         return { ok: true };
       } catch (err) {
@@ -587,17 +678,20 @@ export function DoctorDashboardProvider({
         return { ok: false, error: message };
       }
 
+      if (nextStatus === "rejected" && target.paymentStatus === "paid") {
+        const message = "Paid appointments cannot be rejected online. Please contact support.";
+        toast.error(message);
+        return { ok: false, error: message };
+      }
+
       try {
-        await apiFetch(`/operator/appointments/${id}`, {
+        await apiFetch(`/appointments/${id}/status`, {
           method: "PATCH",
           auth: true,
           body: JSON.stringify({
             status: nextStatus,
-            ...(nextStatus === "rejected"
-              ? {
-                  rejectionReason:
-                    reason?.trim() || "Declined by doctor",
-                }
+            ...(nextStatus === "rejected" && reason?.trim()
+              ? { reason: reason.trim() }
               : {}),
           }),
         });
@@ -612,7 +706,7 @@ export function DoctorDashboardProvider({
               : "Appointment marked completed";
 
         toast.success(actionTitle, {
-          description: `${target.patientName} • ${formatDateLabel(target.date)} at ${formatTime12h(target.startTime)}.`,
+          description: `${target.patientName} \u2022 ${formatDateLabel(target.date)} at ${formatTime12h(target.startTime)}.`,
         });
 
         return { ok: true };
@@ -639,7 +733,7 @@ export function DoctorDashboardProvider({
       }
 
       try {
-        await apiFetch("/operator/slots", {
+        await apiFetch("/slots", {
           method: "POST",
           auth: true,
           body: mapSlotInput(input),
@@ -686,10 +780,10 @@ export function DoctorDashboardProvider({
       }
 
       try {
-        await apiFetch(`/operator/slots/${id}`, {
+        await apiFetch(`/slots/${id}`, {
           method: "PATCH",
           auth: true,
-          body: mapSlotInput(input),
+          body: mapSlotInput({ ...input, kind: "available" }),
         });
 
         await refreshDashboard();
@@ -714,15 +808,18 @@ export function DoctorDashboardProvider({
     async (id: string): Promise<ActionResult> => {
       const existing = slots.find((slot) => slot.id === id);
 
-      if (!existing || existing.status !== "available") {
-        const message = "Only available slots can be removed.";
+      if (
+        !existing ||
+        (existing.status !== "available" && existing.status !== "blocked")
+      ) {
+        const message = "Only available or blocked slots can be removed.";
 
         toast.error(message);
         return { ok: false, error: message };
       }
 
       try {
-        await apiFetch(`/operator/slots/${id}`, {
+        await apiFetch(`/slots/${id}`, {
           method: "DELETE",
           auth: true,
         });
@@ -745,20 +842,80 @@ export function DoctorDashboardProvider({
     [slots, refreshDashboard],
   );
 
-  const activities: DashboardActivity[] = [];
+  const blockSlot = useCallback(
+    async (id: string): Promise<ActionResult> => {
+      const existing = slots.find((slot) => slot.id === id);
+      if (!existing || existing.status !== "available") {
+        const message = "Only available slots can be blocked.";
+        toast.error(message);
+        return { ok: false, error: message };
+      }
+
+      try {
+        await apiFetch(`/slots/${id}/block`, {
+          method: "PATCH",
+          auth: true,
+          body: JSON.stringify({}),
+        });
+        await refreshDashboard();
+        toast.success("Time slot blocked from booking.");
+        return { ok: true };
+      } catch (err) {
+        const message = getErrorMessage(err);
+        toast.error("Unable to block time slot", { description: message });
+        return { ok: false, error: message };
+      }
+    },
+    [slots, refreshDashboard],
+  );
+
+  const unblockSlot = useCallback(
+    async (id: string): Promise<ActionResult> => {
+      const existing = slots.find((slot) => slot.id === id);
+      if (!existing || existing.status !== "blocked") {
+        const message = "Only blocked slots can be unblocked.";
+        toast.error(message);
+        return { ok: false, error: message };
+      }
+
+      try {
+        await apiFetch(`/slots/${id}/unblock`, {
+          method: "PATCH",
+          auth: true,
+          body: JSON.stringify({}),
+        });
+        await refreshDashboard();
+        toast.success("Time slot is available for booking again.");
+        return { ok: true };
+      } catch (err) {
+        const message = getErrorMessage(err);
+        toast.error("Unable to unblock time slot", { description: message });
+        return { ok: false, error: message };
+      }
+    },
+    [slots, refreshDashboard],
+  );
+
+  const activities = useMemo(
+    () => (todayKey ? buildActivities(appointments, todayKey) : []),
+    [appointments, todayKey],
+  );
 
   if (!todayKey) {
     return null;
   }
+
+  const effectiveLoading = loading || sessionPending;
 
   const value: DoctorDashboardContextValue = {
     todayKey,
     profile,
     departments,
     appointments,
+    payments,
     slots,
     activities,
-    loading,
+    loading: effectiveLoading,
     error,
     refreshDashboard,
     createProfile,
@@ -767,6 +924,8 @@ export function DoctorDashboardProvider({
     addSlot,
     updateSlot,
     removeSlot,
+    blockSlot,
+    unblockSlot,
   };
 
   return (

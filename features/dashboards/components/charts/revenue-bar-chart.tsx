@@ -132,7 +132,7 @@ export function RevenueBarChart({
           <p className="font-semibold text-foreground">{data[hovered].fullLabel}</p>
           <p className="mt-1 text-sm font-bold text-brand">{formatCurrency(data[hovered].revenue)}</p>
           <p className="mt-0.5 text-[11px] text-muted-foreground">
-            {data[hovered].count} completed consultation{data[hovered].count === 1 ? "" : "s"}
+            {data[hovered].count} verified paid payment{data[hovered].count === 1 ? "" : "s"}
           </p>
         </div>
       ) : null}

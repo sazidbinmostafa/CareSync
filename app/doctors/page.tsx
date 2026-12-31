@@ -2,11 +2,14 @@
 
 import { DoctorsCatalog } from "@/components/doctors/doctors-catalog";
 import { PageIntro } from "@/components/layout/page-intro";
-import { getDoctors } from "@/lib/doctors-service";
+import { listDoctors } from "@/lib/doctors-service";
 
 async function DoctorsLoader() {
-  const doctors = await getDoctors();
-  return <DoctorsCatalog doctors={doctors} />;
+  const result = await listDoctors({ page: 1, limit: 12, sort: "recommended" }).catch(() => ({
+    doctors: [],
+    pagination: null,
+  }));
+  return <DoctorsCatalog initialDoctors={result.doctors} initialPagination={result.pagination} />;
 }
 
 function CatalogFallback() {
@@ -28,7 +31,7 @@ export default function DoctorsPage() {
       <PageIntro
         eyebrow="Find Specialists"
         title="Find the right specialist for your care."
-        description="Browse verified doctors, filter by department, city, and consultation fee, then book the slot that works for you."
+        description="Browse verified doctors, filter by department, location, and consultation fee, then book an available slot."
         align="left"
       />
 
@@ -40,3 +43,4 @@ export default function DoctorsPage() {
     </main>
   );
 }
+

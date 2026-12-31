@@ -1,14 +1,11 @@
-import type { Metadata } from "next";
+﻿import type { Metadata } from "next";
 import Link from "next/link";
 import {
   ArrowRight,
-  Award,
-  Building2,
   CalendarCheck,
   CheckCircle2,
   Compass,
   HeartHandshake,
-  MapPin,
   ShieldCheck,
   Sparkles,
   Stethoscope,
@@ -20,12 +17,11 @@ import { PageIntro } from "@/components/layout/page-intro";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { advisoryTeam, clinicalStandards, partnerCenters } from "@/lib/care-data";
 
 export const metadata: Metadata = {
   title: "About CareSync | Your Health. Our Priority.",
   description:
-    "Learn how CareSync helps patients find trusted specialists, book with confidence, and manage care in one place.",
+    "Learn how CareSync helps patients find verified specialists, book appointments with confidence, and manage care in one place.",
 };
 
 const values = [
@@ -39,7 +35,7 @@ const values = [
     icon: Sparkles,
     title: "Simple experiences",
     description:
-      "From finding a doctor to confirming a visit, CareSync reduces friction so care feels easier to access.",
+      "From finding a doctor to requesting an appointment, CareSync reduces friction so care feels easier to access.",
   },
   {
     icon: HeartHandshake,
@@ -49,30 +45,53 @@ const values = [
   },
 ];
 
-const stats = [
-  { value: "6+", label: "Medical departments" },
-  { value: "24/7", label: "Access to information" },
+const standards = [
+  { value: "Verified", label: "Specialist review process" },
+  { value: "Live", label: "Database-backed schedules" },
   { value: "Secure", label: "Account & session handling" },
-  { value: "Fast", label: "Simple booking flow" },
+  { value: "Role-based", label: "Dashboard permissions" },
 ];
 
 const steps = [
   {
     icon: Stethoscope,
     title: "Find the right specialist",
-    description: "Browse departments and doctors to match your needs and preferences.",
+    description: "Browse active departments and verified doctors to match your care needs.",
   },
   {
     icon: CalendarCheck,
-    title: "Book with confidence",
-    description: "Choose a suitable time and get clear appointment details without the back-and-forth.",
+    title: "Request an appointment",
+    description: "Choose an available slot and track the real status of your appointment request.",
   },
   {
     icon: Users,
-    title: "Stay connected to care",
-    description: "Manage your healthcare journey from one place, with support when you need it.",
+    title: "Manage care in one place",
+    description: "Patients, doctors, and administrators each get role-based dashboards backed by the server.",
   },
 ];
+
+const clinicalStandards = [
+  {
+    title: "Verified credentials",
+    description:
+      "Doctor profiles are reviewed for medical registration, department alignment, and experience before being listed as verified.",
+  },
+  {
+    title: "Evidence-based information",
+    description:
+      "Care information and clinical workflows are written to support informed conversations with qualified medical professionals.",
+  },
+  {
+    title: "Transparent pricing",
+    description:
+      "Consultation fees and available slots are shown upfront so patients can make informed choices before booking.",
+  },
+  {
+    title: "Privacy & patient safety",
+    description:
+      "Personal and appointment data are protected with role-based access, verified tokens, and careful handling at every step.",
+  },
+] as const;
 
 export default function AboutPage() {
   return (
@@ -113,20 +132,20 @@ export default function AboutPage() {
               Better care starts with a better experience.
             </h2>
             <p className="mt-5 max-w-2xl text-base leading-8 text-ink-body">
-              Healthcare can feel overwhelming — finding the right doctor, understanding options, and booking at the
-              right time shouldn&apos;t add to that stress. CareSync brings discovery, scheduling, and trusted
-              information together in one calm, easy-to-use platform.
+              Healthcare can feel overwhelming — finding the right doctor, understanding options, and
+              booking at the right time shouldn&apos;t add to that stress. CareSync brings discovery,
+              scheduling, and trusted information together in one calm, easy-to-use platform.
             </p>
           </div>
 
           <div className="grid grid-cols-2 gap-4">
-            {stats.map((stat) => (
+            {standards.map((item) => (
               <div
-                key={stat.label}
+                key={item.label}
                 className="rounded-2xl border border-line bg-card p-5 shadow-sm dark:shadow-black/10"
               >
-                <p className="text-2xl font-bold text-brand">{stat.value}</p>
-                <p className="mt-2 text-sm leading-6 text-muted-foreground">{stat.label}</p>
+                <p className="text-xl font-bold text-brand">{item.value}</p>
+                <p className="mt-2 text-sm leading-6 text-muted-foreground">{item.label}</p>
               </div>
             ))}
           </div>
@@ -160,8 +179,8 @@ export default function AboutPage() {
               </div>
               <h3 className="mt-5 text-xl font-semibold text-ink">Our vision</h3>
               <p className="mt-3 text-sm leading-7 text-ink-body">
-                A healthcare experience where finding the right specialist is effortless, transparent, and
-                built on lasting trust — for every patient, in every community we serve.
+                A healthcare experience where finding the right specialist is effortless,
+                transparent, and built on lasting trust.
               </p>
             </CardContent>
           </Card>
@@ -173,8 +192,8 @@ export default function AboutPage() {
               </div>
               <h3 className="mt-5 text-xl font-semibold text-ink">Our mission</h3>
               <p className="mt-3 text-sm leading-7 text-ink-body">
-                To connect patients with verified medical specialists, simplify appointment booking and
-                payment, and give clinics dependable tools for coordinated, patient-first care.
+                To connect patients with verified medical specialists, simplify appointment booking,
+                and give clinics dependable tools for coordinated, patient-first care.
               </p>
             </CardContent>
           </Card>
@@ -221,82 +240,14 @@ export default function AboutPage() {
       <section className="container mx-auto px-5 py-16 sm:px-8 sm:py-20">
         <div className="mx-auto max-w-2xl text-center">
           <Badge className="rounded-full border border-line-brand bg-brand-soft px-4 py-2 text-xs font-semibold text-brand hover:bg-brand-soft">
-            Healthcare Advisory Team
-          </Badge>
-          <h2 className="mt-5 text-3xl font-bold tracking-tight text-ink sm:text-4xl">
-            Guided by experienced clinicians.
-          </h2>
-          <p className="mt-4 text-base leading-8 text-ink-body">
-            Our medical advisors review clinical standards, specialist verification, and patient safety
-            practices across the platform.
-          </p>
-        </div>
-
-        <div className="mt-12 grid gap-5 md:grid-cols-3">
-          {advisoryTeam.map((member) => (
-            <Card
-              key={member.name}
-              className="rounded-2xl border-line bg-card py-0 shadow-sm transition-all hover:-translate-y-1 hover:border-line-brand hover:shadow-lg hover:shadow-brand/5 dark:shadow-black/10"
-            >
-              <CardContent className="p-6 text-center">
-                <div className="mx-auto flex size-16 items-center justify-center rounded-full bg-linear-to-br from-[#0875F9] to-[#08BFAF] text-lg font-semibold text-white">
-                  {member.initials}
-                </div>
-                <h3 className="mt-5 text-lg font-semibold text-ink">{member.name}</h3>
-                <p className="mt-1 text-sm font-medium text-brand">{member.role}</p>
-                <p className="mt-2 text-sm text-muted-foreground">{member.specialty}</p>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-      </section>
-
-      <section className="border-y border-line bg-surface">
-        <div className="container mx-auto px-5 py-16 sm:px-8 sm:py-20">
-          <div className="mx-auto max-w-2xl text-center">
-            <Badge className="rounded-full border border-line-brand bg-card px-4 py-2 text-xs font-semibold text-brand hover:bg-accent-soft">
-              Partner Medical Centers
-            </Badge>
-            <h2 className="mt-5 text-3xl font-bold tracking-tight text-ink sm:text-4xl">
-              Connected care, closer to you.
-            </h2>
-            <p className="mt-4 text-base leading-8 text-ink-body">
-              We work with trusted medical centers to make specialist consultations and follow-up care
-              easy to access.
-            </p>
-          </div>
-
-          <div className="mt-12 grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
-            {partnerCenters.map((center) => (
-              <Card
-                key={center.name}
-                className="rounded-2xl border-line bg-card py-0 shadow-sm dark:shadow-black/10"
-              >
-                <CardContent className="p-6">
-                  <div className="flex size-11 items-center justify-center rounded-xl bg-brand-soft text-brand">
-                    <Building2 className="size-5" />
-                  </div>
-                  <h3 className="mt-5 text-base font-semibold text-ink">{center.name}</h3>
-                  <p className="mt-1 inline-flex items-center gap-1.5 text-xs font-medium text-brand-teal">
-                    <MapPin className="size-3.5" />
-                    {center.city}
-                  </p>
-                  <p className="mt-3 text-sm leading-7 text-muted-foreground">{center.focus}</p>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section className="container mx-auto px-5 py-16 sm:px-8 sm:py-20">
-        <div className="mx-auto max-w-2xl text-center">
-          <Badge className="rounded-full border border-line-brand bg-brand-soft px-4 py-2 text-xs font-semibold text-brand hover:bg-brand-soft">
-            Core Clinical Standards
+            Core Standards
           </Badge>
           <h2 className="mt-5 text-3xl font-bold tracking-tight text-ink sm:text-4xl">
             Built on standards that put patients first.
           </h2>
+          <p className="mt-4 text-base leading-8 text-ink-body">
+            Our standards focus on verified doctor profiles, clear fees and availability, and secure handling of personal health information.
+          </p>
         </div>
 
         <div className="mt-12 grid gap-5 md:grid-cols-2">
@@ -315,14 +266,9 @@ export default function AboutPage() {
             </div>
           ))}
         </div>
-
-        <div className="mt-10 flex items-center justify-center gap-3 text-sm font-medium text-muted-foreground">
-          <Award className="size-5 text-brand" />
-          Reviewed and maintained with our healthcare advisory team.
-        </div>
       </section>
 
-      <section className="container mx-auto px-5 py-16 sm:px-8 sm:py-20">
+      <section className="container mx-auto px-5 pb-20 sm:px-8">
         <div className="relative overflow-hidden rounded-3xl border border-line-brand/60 bg-linear-to-r from-brand-soft via-card to-teal-soft p-8 shadow-sm dark:shadow-black/10 sm:p-10">
           <div className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-brand/10 blur-3xl" />
           <div className="pointer-events-none absolute -bottom-10 left-10 h-40 w-40 rounded-full bg-brand-teal/10 blur-3xl" />
@@ -333,7 +279,7 @@ export default function AboutPage() {
                 Take the next step toward better care.
               </h2>
               <p className="mt-3 text-base leading-8 text-ink-body">
-                Explore specialists by department or reach out to our team — we&apos;re here to help.
+                Explore specialists by department or reach out to us — we&apos;re here to help.
               </p>
             </div>
             <div className="flex flex-col gap-3 sm:flex-row">

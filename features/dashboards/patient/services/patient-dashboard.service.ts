@@ -52,7 +52,11 @@ export function canCancelAppointment(
     appointment.status === "confirmed" ||
     appointment.status === "pending";
 
-  return isActive && appointment.appointmentDate >= getTodayKey();
+  return (
+    isActive &&
+    appointment.paymentStatus !== "paid" &&
+    appointment.appointmentDate >= getTodayKey()
+  );
 }
 
 export function getAppointmentStatusLabel(status: AppointmentStatus) {
@@ -61,6 +65,7 @@ export function getAppointmentStatusLabel(status: AppointmentStatus) {
     pending: "Pending",
     completed: "Completed",
     cancelled: "Cancelled",
+    rejected: "Rejected",
   };
 
   return labels[status];

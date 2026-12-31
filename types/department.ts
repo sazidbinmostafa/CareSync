@@ -1,5 +1,6 @@
-export interface Department {
-  _id: string;
+﻿export interface Department {
+  id: string;
+  _id?: string;
   name: string;
   slug: string;
   description?: string;

@@ -1,4 +1,4 @@
-import type {
+﻿import type {
   Appointment,
   AppointmentStatus,
   DoctorProfile,
@@ -17,25 +17,11 @@ import {
   isValidTimeValue,
   rangesOverlap,
   timeToMinutes,
+  toDateKey,
 } from "@/features/dashboards/utils/date-time";
+import { isVerifiedPaidPayment, type PaymentDto } from "@/lib/payment-service";
 
-/**
- * Backend integration boundary.
- * ---------------------------------------------------------------------------
- * UI components and views never fetch or persist data directly; they call the
- * context actions which delegate domain rules to this module.
- *
- * When the backend doctor endpoints are ready, implement these operations using
- * `apiFetch` from `@/lib/api-fetch` (with the Better Auth session token) and swap
- * them into the provider's mutation handlers:
- *   - updateProfile(input)          -> persist DoctorProfileUpdateInput
- *   - updateAppointmentStatus(id, status, reason?)
- *   - createSlot(input)             -> persist ScheduleSlot
- *   - updateSlot(id, input)         -> persist ScheduleSlot
- *   - deleteSlot(id)                -> remove ScheduleSlot
- * Backend remains the authorization source of truth. Until then, all mutations
- * only update in-memory demo state and never claim a server save.
- */
+/** Backend integration boundary: doctor dashboard actions use live CareSync APIs via DoctorDashboardProvider. */
 export interface DashboardApiAdapter {
   updateProfile(input: ProfileUpdateInput): Promise<DoctorProfile>;
   updateAppointmentStatus(id: string, status: AppointmentStatus, reason?: string): Promise<Appointment>;
@@ -52,6 +38,8 @@ export const STATUS_META: Record<
   confirmed: { label: "Confirmed", color: "#0875F9" },
   completed: { label: "Completed", color: "#08BFAF" },
   rejected: { label: "Rejected", color: "#f43f5e" },
+  cancelled: { label: "Cancelled", color: "#64748b" },
+  expired: { label: "Expired", color: "#94a3b8" },
 };
 
 export function isActiveStatus(status: AppointmentStatus): boolean {
@@ -80,9 +68,11 @@ export function validateProfileInput(input: ProfileUpdateInput): Partial<Record<
   if (!Number.isFinite(input.consultationFee) || input.consultationFee <= 0) {
     errors.consultationFee = "Consultation fee must be greater than 0.";
   }
-  if (input.phone.trim() && input.phone.trim().length < 7) {
-    errors.phone = "Enter a valid phone number.";
-  }
+  const phone = input.phone?.trim() ?? "";
+
+if (phone && phone.length < 7) {
+  errors.phone = "Enter a valid phone number.";
+}
   return errors;
 }
 
@@ -122,10 +112,19 @@ export function validateSlotInput(
     };
   }
 
+  if (
+    input.consultationFee !== undefined &&
+    (!Number.isFinite(input.consultationFee) || input.consultationFee < 0)
+  ) {
+    return { valid: false, error: "Consultation fee must be a non-negative number." };
+  }
+
   const conflictingAppointment = appointments.find(
     (apt) =>
       apt.date === input.date &&
       apt.status !== "rejected" &&
+      apt.status !== "cancelled" &&
+      apt.status !== "expired" &&
       rangesOverlap(input.startTime, input.endTime, apt.startTime, apt.endTime),
   );
   if (conflictingAppointment) {
@@ -138,21 +137,42 @@ export function validateSlotInput(
   return { valid: true };
 }
 
-export function getOverviewStats(appointments: Appointment[], todayKey: string) {
-  const nonRejected = appointments.filter((a) => a.status !== "rejected");
-  const todayAppointments = nonRejected.filter((a) => a.date === todayKey);
+function isCountedAppointment(status: AppointmentStatus): boolean {
+  return status !== "rejected" && status !== "cancelled" && status !== "expired";
+}
+
+function paymentLocalDateKey(payment: PaymentDto): string {
+  const raw = payment.paidAt || payment.createdAt || "";
+  if (!raw) return "";
+  const date = new Date(raw);
+  if (Number.isNaN(date.getTime())) return "";
+  return toDateKey(date);
+}
+
+export function getOverviewStats(
+  appointments: Appointment[],
+  todayKey: string,
+  payments: PaymentDto[] = [],
+) {
+  const counted = appointments.filter((a) => isCountedAppointment(a.status));
+  const todayAppointments = counted.filter((a) => a.date === todayKey);
   const pending = appointments.filter((a) => a.status === "pending");
   const completed = appointments.filter((a) => a.status === "completed");
-  const totalEarnings = completed.reduce((sum, a) => sum + a.fee, 0);
+  const paidPayments = payments.filter(isVerifiedPaidPayment);
+  const totalEarnings = paidPayments.reduce(
+    (sum, p) => sum + (Number.isFinite(p.amount) ? p.amount : 0),
+    0,
+  );
   const todayCompleted = todayAppointments.filter((a) => a.status === "completed").length;
 
   return {
-    totalAppointments: nonRejected.length,
+    totalAppointments: counted.length,
     totalIncludingRejected: appointments.length,
     todayCount: todayAppointments.length,
     todayCompleted,
     pendingCount: pending.length,
     totalEarnings,
+    paidCount: paidPayments.length,
     completedCount: completed.length,
   };
 }
@@ -172,7 +192,14 @@ export function getUpcomingAppointments(
 
 export function getStatusDistribution(appointments: Appointment[]): StatusSlice[] {
   const total = appointments.length || 1;
-  const order: AppointmentStatus[] = ["completed", "confirmed", "pending", "rejected"];
+  const order: AppointmentStatus[] = [
+  "completed",
+  "confirmed",
+  "pending",
+  "rejected",
+  "cancelled",
+  "expired",
+];
   return order.map((status) => {
     const count = appointments.filter((a) => a.status === status).length;
     return {
@@ -193,11 +220,13 @@ export interface TrendsDatum {
 }
 
 export function getMonthlyRevenue(
-  appointments: Appointment[],
+  payments: PaymentDto[],
   todayKey: string,
   months = 6,
 ): RevenueDatum[] {
   const [year, month] = todayKey.split("-").map(Number);
+  const paid = payments.filter(isVerifiedPaidPayment);
+  const dated = paid.map((p) => ({ payment: p, key: paymentLocalDateKey(p) }));
   const result: RevenueDatum[] = [];
 
   for (let i = months - 1; i >= 0; i -= 1) {
@@ -205,13 +234,13 @@ export function getMonthlyRevenue(
     const y = bucketDate.getFullYear();
     const m = String(bucketDate.getMonth() + 1).padStart(2, "0");
     const monthPrefix = `${y}-${m}`;
-    const inMonth = appointments.filter(
-      (a) => a.status === "completed" && a.date.startsWith(monthPrefix),
+    const inMonth = dated.filter(
+      (entry) => entry.key && entry.key.startsWith(monthPrefix),
     );
     const label = formatMonthShort(`${monthPrefix}-01`);
     result.push({
       label: months > 8 && i % 2 !== 0 && i !== months - 1 ? "" : label,
-      revenue: inMonth.reduce((sum, a) => sum + a.fee, 0),
+      revenue: inMonth.reduce((sum, entry) => sum + (Number(entry.payment.amount) || 0), 0),
       count: inMonth.length,
       fullLabel: new Intl.DateTimeFormat("en-US", { month: "long", year: "numeric" }).format(bucketDate),
     });
@@ -220,15 +249,17 @@ export function getMonthlyRevenue(
   return result;
 }
 
-export function getWeeklyRevenue(appointments: Appointment[], todayKey: string): RevenueDatum[] {
+export function getWeeklyRevenue(payments: PaymentDto[], todayKey: string): RevenueDatum[] {
+  const paid = payments.filter(isVerifiedPaidPayment);
+  const dated = paid.map((p) => ({ payment: p, key: paymentLocalDateKey(p) }));
   return Array.from({ length: 7 }, (_, i) => {
     const key = addDaysToKey(todayKey, i - 6);
-    const inDay = appointments.filter((a) => a.status === "completed" && a.date === key);
+    const inDay = dated.filter((entry) => entry.key === key);
     return {
       label: new Intl.DateTimeFormat("en-US", { weekday: "short" }).format(
         new Date(Number(key.slice(0, 4)), Number(key.slice(5, 7)) - 1, Number(key.slice(8, 10))),
       ),
-      revenue: inDay.reduce((sum, a) => sum + a.fee, 0),
+      revenue: inDay.reduce((sum, entry) => sum + (Number(entry.payment.amount) || 0), 0),
       count: inDay.length,
       fullLabel: formatDateLabel(key, "weekday"),
     };
@@ -267,7 +298,7 @@ export function getWeeklyTrends(appointments: Appointment[], todayKey: string): 
     );
     return {
       label: formatDateLabel(startKey).replace(/,?\s*\d{4}$/, ""),
-      fullLabel: `${formatDateLabel(startKey)} – ${formatDateLabel(endKey)}`,
+      fullLabel: `${formatDateLabel(startKey)} â€“ ${formatDateLabel(endKey)}`,
       total: inWeek.length,
       completed: inWeek.filter((a) => a.status === "completed").length,
     };
@@ -285,10 +316,10 @@ export function filterAppointments(
       if (filters.date && a.date !== filters.date) return false;
       if (!q) return true;
       return (
-        a.patientName.toLowerCase().includes(q) ||
-        a.patientEmail.toLowerCase().includes(q) ||
-        a.patientPhone.toLowerCase().includes(q) ||
-        a.reason.toLowerCase().includes(q) ||
+        (a.patientName ?? "").toLowerCase().includes(q) ||
+        (a.patientEmail ?? "").toLowerCase().includes(q) ||
+        (a.patientPhone ?? "").toLowerCase().includes(q) ||
+        (a.reason ?? "").toLowerCase().includes(q) ||
         a.id.toLowerCase().includes(q)
       );
     })
@@ -300,3 +331,4 @@ export function filterAppointments(
       return a.startTime.localeCompare(b.startTime);
     });
 }
+

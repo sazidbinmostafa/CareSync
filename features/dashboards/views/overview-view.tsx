@@ -41,7 +41,6 @@ import { RevenueBarChart } from "@/features/dashboards/components/charts/revenue
 import { StatusDonutChart } from "@/features/dashboards/components/charts/status-donut-chart";
 import { AppointmentDetailsSheet } from "@/features/dashboards/components/appointment-details-sheet";
 import {
-  FALLBACK_DATE_KEY,
   formatCurrency,
   formatDateLabel,
   formatRelativeDay,
@@ -77,7 +76,11 @@ export function OverviewView() {
     todayKey,
     profile,
     appointments,
+    payments,
     activities,
+    loading,
+    error,
+    refreshDashboard,
     changeAppointmentStatus,
   } = useDoctorDashboard();
 
@@ -86,6 +89,7 @@ export function OverviewView() {
   const [range, setRange] = useState<"weekly" | "monthly">("weekly");
   const [detailsId, setDetailsId] = useState<string | null>(null);
   const [detailsOpen, setDetailsOpen] = useState(false);
+  const [detailsReject, setDetailsReject] = useState(false);
 
   // false on the server and during initial hydration.
   // true after hydration, allowing the actual dashboard date to display.
@@ -119,17 +123,16 @@ export function OverviewView() {
     );
   }
 
-  // Use the same date for all date-dependent calculations during hydration.
-  const dashboardToday = isHydrated ? todayKey : FALLBACK_DATE_KEY;
+  const dashboardToday = todayKey;
 
-  const stats = getOverviewStats(appointments, dashboardToday);
+  const stats = getOverviewStats(appointments, dashboardToday, payments);
   const upcoming = getUpcomingAppointments(appointments, dashboardToday, 5);
   const statusSlices = getStatusDistribution(appointments);
 
   const revenueData =
     range === "weekly"
-      ? getWeeklyRevenue(appointments, dashboardToday)
-      : getMonthlyRevenue(appointments, dashboardToday, 6);
+      ? getWeeklyRevenue(payments, dashboardToday)
+      : getMonthlyRevenue(payments, dashboardToday, 6);
 
   const rangeRevenue = revenueData.reduce(
     (sum, d) => sum + d.revenue,
@@ -145,8 +148,9 @@ export function OverviewView() {
     profile?.name?.trim() ||
     "Doctor";
 
-  const openDetails = (id: string) => {
+  const openDetails = (id: string, reject = false) => {
     setDetailsId(id);
+    setDetailsReject(reject);
     setDetailsOpen(true);
   };
 
@@ -171,7 +175,8 @@ export function OverviewView() {
             type="button"
             size="sm"
             variant="outline"
-            onClick={() => changeAppointmentStatus(aptId, "rejected")}
+            onClick={() => openDetails(aptId, true)}
+            aria-label="Reject appointment request"
             className="h-8 rounded-lg border-rose-500/25 px-2 text-xs font-semibold text-rose-600 hover:bg-rose-500/10 dark:text-rose-300"
           >
             <X className="size-3.5" />
@@ -199,8 +204,24 @@ export function OverviewView() {
   };
 
   return (
-    <div className="space-y-6">
-      <DashboardPageHeader
+      <div className="space-y-6">
+        {error ? (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-500/30 bg-rose-500/10 px-5 py-4 text-sm text-rose-700 dark:text-rose-200">
+            <span>{error}</span>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={loading}
+              onClick={() => void refreshDashboard().catch(() => undefined)}
+              className="rounded-xl"
+            >
+              Retry
+            </Button>
+          </div>
+        ) : null}
+
+        <DashboardPageHeader
         eyebrow={formatDateLabel(dashboardToday, "long")}
         title={`Welcome back, ${greetingName}`}
         description="Here's what's happening with your consultations, schedule, and practice today."
@@ -259,9 +280,9 @@ export function OverviewView() {
         />
 
         <StatCard
-          label="Total Earnings"
+          label="Verified Paid Revenue"
           value={formatCurrency(stats.totalEarnings)}
-          subtext={`From ${stats.completedCount} completed consultations`}
+          subtext={`From ${stats.paidCount} verified paid payment${stats.paidCount === 1 ? "" : "s"}`}
           icon={Wallet}
           accent="navy"
           href="/dashboard/operator/analytics"
@@ -278,7 +299,7 @@ export function OverviewView() {
               </CardTitle>
 
               <p className="mt-1.5 text-xs text-muted-foreground">
-                {range === "weekly" ? "Last 7 days" : "Last 6 months"} earnings:{" "}
+                {range === "weekly" ? "Last 7 days" : "Last 6 months"} verified paid revenue:{" "}
                 <span className="font-semibold text-foreground">
                   {formatCurrency(rangeRevenue)}
                 </span>
@@ -493,11 +514,16 @@ export function OverviewView() {
           </CardTitle>
 
           <p className="text-xs text-muted-foreground">
-            Latest updates across bookings, schedule, and profile
+            Recent appointment status and booking updates
           </p>
         </CardHeader>
 
         <CardContent className="p-6 pt-2">
+          {activities.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-line py-10 text-center text-sm text-muted-foreground">
+              No appointment activity yet. Updates appear here when patients book or appointment statuses change.
+            </div>
+          ) : (
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             {activities.slice(0, 6).map((item) => {
               const Icon = activityIconMap[item.type];
@@ -530,13 +556,18 @@ export function OverviewView() {
               );
             })}
           </div>
+          )}
         </CardContent>
       </Card>
 
       <AppointmentDetailsSheet
         appointmentId={detailsId}
         open={detailsOpen}
-        onOpenChange={setDetailsOpen}
+        initialRejectMode={detailsReject}
+        onOpenChange={(open) => {
+          setDetailsOpen(open);
+          if (!open) setDetailsReject(false);
+        }}
       />
     </div>
   );

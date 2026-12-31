@@ -1,113 +1,75 @@
 ﻿"use client";
 
-import { useMemo, useState } from "react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { MapPin, Search, SlidersHorizontal, Stethoscope, X } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { motion } from "motion/react";
+import { AlertCircle, ChevronLeft, ChevronRight, Search, SlidersHorizontal, Stethoscope, X } from "lucide-react";
 
 import { DoctorCard } from "@/components/doctors/doctor-card";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import type { Doctor } from "@/lib/care-data";
+import { listDoctors, type PaginationMeta } from "@/lib/doctors-service";
 
-function matchesPrice(doctor: Doctor, range: string) {
-  switch (range) {
-    case "under-1000":
-      return doctor.fee < 1000;
-    case "1000-1300":
-      return doctor.fee >= 1000 && doctor.fee <= 1300;
-    case "above-1300":
-      return doctor.fee > 1300;
-    default:
-      return true;
-  }
-}
+const DEFAULT_LIMIT = 12;
 
-export function DoctorsCatalog({ doctors }: { doctors: Doctor[] }) {
-  const router = useRouter();
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
+export function DoctorsCatalog({ initialDoctors, initialPagination }: { initialDoctors: Doctor[]; initialPagination: PaginationMeta | null }) {
+  const [query, setQuery] = useState("");
+  const [department, setDepartment] = useState("All Departments");
+  const [city, setCity] = useState("");
+  const [minFee, setMinFee] = useState("");
+  const [maxFee, setMaxFee] = useState("");
+  const [sort, setSort] = useState("recommended");
+  const [page, setPage] = useState(1);
+  const [doctors, setDoctors] = useState<Doctor[]>(initialDoctors);
+  const [pagination, setPagination] = useState<PaginationMeta | null>(initialPagination);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
 
   const departments = useMemo(
-    () => ["All Departments", ...Array.from(new Set(doctors.map((d) => d.department)))],
-    [doctors],
-  );
-  const cities = useMemo(
-    () => ["All Cities", ...Array.from(new Set(doctors.map((d) => d.city)))],
+    () => ["All Departments", ...Array.from(new Set(doctors.map((d) => d.department).filter(Boolean)))],
     [doctors],
   );
 
-  const [query, setQuery] = useState(searchParams.get("q") ?? searchParams.get("specialty") ?? "");
-  const [cityQuery, setCityQuery] = useState(searchParams.get("city") ?? "");
-  const [department, setDepartment] = useState(searchParams.get("department") ?? "All Departments");
-  const [city, setCity] = useState(searchParams.get("city") ?? "All Cities");
-  const [priceRange, setPriceRange] = useState(searchParams.get("price") ?? "all");
-  const [sort, setSort] = useState(searchParams.get("sort") ?? "recommended");
-
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    const cq = cityQuery.trim().toLowerCase();
-    const list = doctors.filter((doctor) => {
-      const haystack = `${doctor.name} ${doctor.specialty} ${doctor.department} ${doctor.city} ${doctor.tags.join(" ")}`.toLowerCase();
-      const matchesQuery = !q || haystack.includes(q);
-      const matchesDepartment = department === "All Departments" || doctor.department === department;
-      const matchesCity = (city === "All Cities" || doctor.city === city) && (!cq || doctor.city.toLowerCase().includes(cq));
-      const matchesPriceRange = matchesPrice(doctor, priceRange);
-      return matchesQuery && matchesDepartment && matchesCity && matchesPriceRange;
-    });
-
-    list.sort((a, b) => {
-      switch (sort) {
-        case "fee-low":
-          return a.fee - b.fee;
-        case "fee-high":
-          return b.fee - a.fee;
-        case "rating":
-          return b.rating - a.rating || b.reviews - a.reviews;
-        case "experience":
-          return b.experienceYears - a.experienceYears;
-        default:
-          return b.rating - a.rating || a.fee - b.fee;
+  useEffect(() => {
+    const handle = window.setTimeout(async () => {
+      setLoading(true);
+      setError(null);
+      try {
+        const result = await listDoctors({
+          search: query.trim() || undefined,
+          department: department === "All Departments" ? undefined : department,
+          city: city.trim() || undefined,
+          minFee: minFee ? Number(minFee) : undefined,
+          maxFee: maxFee ? Number(maxFee) : undefined,
+          sort,
+          page,
+          limit: DEFAULT_LIMIT,
+        });
+        setDoctors(result.doctors);
+        setPagination(result.pagination);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Unable to load specialists.");
+        setDoctors([]);
+        setPagination(null);
+      } finally {
+        setLoading(false);
       }
-    });
-
-    return list;
-  }, [doctors, query, cityQuery, department, city, priceRange, sort]);
+    }, 250);
+    return () => window.clearTimeout(handle);
+  }, [query, department, city, minFee, maxFee, sort, page, reloadKey]);
 
   const activeFilters = [
-    department !== "All Departments" ? { key: "department", label: department } : null,
-    city !== "All Cities" ? { key: "city", label: city } : null,
-    priceRange !== "all"
-      ? {
-          key: "price",
-          label:
-            priceRange === "under-1000"
-              ? "Under ৳1000"
-              : priceRange === "1000-1300"
-                ? "৳1000–৳1300"
-                : "Above ৳1300",
-        }
-      : null,
-    query.trim() ? { key: "q", label: `“${query.trim()}”` } : null,
-  ].filter(Boolean) as { key: string; label: string }[];
-
-  const syncParam = (key: string, value: string, defaultValue = "") => {
-    const params = new URLSearchParams(searchParams.toString());
-    params.delete("doctor");
-    if (!value || value === defaultValue) params.delete(key);
-    else params.set(key, value);
-    const qs = params.toString();
-    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
-  };
+    department !== "All Departments" ? { key: "department", label: department, clear: () => setDepartment("All Departments") } : null,
+    city.trim() ? { key: "city", label: city.trim(), clear: () => setCity("") } : null,
+    minFee ? { key: "minFee", label: `Min ৳${minFee}`, clear: () => setMinFee("") } : null,
+    maxFee ? { key: "maxFee", label: `Max ৳${maxFee}`, clear: () => setMaxFee("") } : null,
+    query.trim() ? { key: "q", label: `"${query.trim()}"`, clear: () => setQuery("") } : null,
+  ].filter(Boolean) as { key: string; label: string; clear: () => void }[];
 
   const clearFilters = () => {
-    setQuery("");
-    setCityQuery("");
-    setDepartment("All Departments");
-    setCity("All Cities");
-    setPriceRange("all");
-    setSort("recommended");
-    router.replace(pathname, { scroll: false });
+    setQuery(""); setCity(""); setDepartment("All Departments"); setMinFee(""); setMaxFee(""); setSort("recommended"); setPage(1);
   };
 
   return (
@@ -119,87 +81,28 @@ export function DoctorsCatalog({ doctors }: { doctors: Doctor[] }) {
             Search & filter specialists
           </div>
 
-          <div className="mt-5 grid gap-4 lg:grid-cols-[1.2fr_0.8fr_0.8fr_0.8fr_0.8fr]">
+          <div className="mt-5 grid gap-4 lg:grid-cols-[1.2fr_0.8fr_0.8fr_0.6fr_0.6fr_0.8fr]">
             <label className="relative block">
               <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                value={query}
-                onChange={(e) => {
-                  setQuery(e.target.value);
-                  syncParam("q", e.target.value);
-                }}
-                placeholder="Search doctor, specialty..."
-                className="h-11 rounded-xl border-line bg-background/60 pl-10"
-                aria-label="Search doctors"
-              />
+              <Input value={query} onChange={(e) => { setQuery(e.target.value); setPage(1); }} placeholder="Search doctor, specialty..." className="h-11 rounded-xl border-line bg-background/60 pl-10" aria-label="Search doctors" />
             </label>
 
-            <select
-              value={department}
-              onChange={(e) => {
-                setDepartment(e.target.value);
-                syncParam("department", e.target.value, "All Departments");
-              }}
-              className="h-11 rounded-xl border border-line bg-background/60 px-3 text-sm text-foreground outline-none focus-visible:border-brand focus-visible:ring-3 focus-visible:ring-brand/20"
-              aria-label="Filter by department"
-            >
-              {departments.map((item) => (
-                <option key={item} value={item}>
-                  {item}
-                </option>
-              ))}
+            <select value={department} onChange={(e) => { setDepartment(e.target.value); setPage(1); }} className="h-11 rounded-xl border border-line bg-background/60 px-3 text-sm text-foreground outline-none focus-visible:border-brand focus-visible:ring-3 focus-visible:ring-brand/20" aria-label="Filter by department">
+              {departments.map((item) => (<option key={item} value={item}>{item}</option>))}
             </select>
 
-            <div className="relative">
-              <MapPin className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                value={cityQuery}
-                onChange={(e) => {
-                  setCityQuery(e.target.value);
-                  setCity("All Cities");
-                  syncParam("city", e.target.value);
-                }}
-                placeholder="City"
-                list="city-options"
-                className="h-11 rounded-xl border-line bg-background/60 pl-10"
-                aria-label="Filter by city"
-              />
-              <datalist id="city-options">
-                {cities.filter((c) => c !== "All Cities").map((item) => (
-                  <option key={item} value={item} />
-                ))}
-              </datalist>
-            </div>
+            <Input value={city} onChange={(e) => { setCity(e.target.value); setPage(1); }} placeholder="City / location" className="h-11 rounded-xl border-line bg-background/60" aria-label="Filter by city" />
 
-            <select
-              value={priceRange}
-              onChange={(e) => {
-                setPriceRange(e.target.value);
-                syncParam("price", e.target.value, "all");
-              }}
-              className="h-11 rounded-xl border border-line bg-background/60 px-3 text-sm text-foreground outline-none focus-visible:border-brand focus-visible:ring-3 focus-visible:ring-brand/20"
-              aria-label="Filter by price"
-            >
-              <option value="all">Any price</option>
-              <option value="under-1000">Under ৳1000</option>
-              <option value="1000-1300">৳1000 – ৳1300</option>
-              <option value="above-1300">Above ৳1300</option>
-            </select>
+            <Input value={minFee} onChange={(e) => { setMinFee(e.target.value.replace(/[^\d]/g, "")); setPage(1); }} placeholder="Min fee" inputMode="numeric" className="h-11 rounded-xl border-line bg-background/60" aria-label="Minimum consultation fee" />
+            <Input value={maxFee} onChange={(e) => { setMaxFee(e.target.value.replace(/[^\d]/g, "")); setPage(1); }} placeholder="Max fee" inputMode="numeric" className="h-11 rounded-xl border-line bg-background/60" aria-label="Maximum consultation fee" />
 
-            <select
-              value={sort}
-              onChange={(e) => {
-                setSort(e.target.value);
-                syncParam("sort", e.target.value, "recommended");
-              }}
-              className="h-11 rounded-xl border border-line bg-background/60 px-3 text-sm text-foreground outline-none focus-visible:border-brand focus-visible:ring-3 focus-visible:ring-brand/20"
-              aria-label="Sort doctors"
-            >
+            <select value={sort} onChange={(e) => { setSort(e.target.value); setPage(1); }} className="h-11 rounded-xl border border-line bg-background/60 px-3 text-sm text-foreground outline-none focus-visible:border-brand focus-visible:ring-3 focus-visible:ring-brand/20" aria-label="Sort doctors">
               <option value="recommended">Recommended</option>
               <option value="rating">Top rated</option>
               <option value="fee-low">Fee: low to high</option>
               <option value="fee-high">Fee: high to low</option>
               <option value="experience">Most experienced</option>
+              <option value="newest">Newest</option>
             </select>
           </div>
 
@@ -207,19 +110,12 @@ export function DoctorsCatalog({ doctors }: { doctors: Doctor[] }) {
             <div className="mt-4 flex flex-wrap items-center gap-2">
               <span className="text-xs font-medium text-muted-foreground">Active filters:</span>
               {activeFilters.map((filter) => (
-                <span
-                  key={filter.key}
-                  className="inline-flex items-center gap-1 rounded-full bg-brand-soft px-3 py-1 text-xs font-medium text-brand"
-                >
+                <button key={filter.key} type="button" onClick={() => { filter.clear(); setPage(1); }} className="inline-flex items-center gap-1 rounded-full bg-brand-soft px-3 py-1 text-xs font-medium text-brand">
                   {filter.label}
-                </span>
+                  <X className="size-3.5" />
+                </button>
               ))}
-              <button
-                type="button"
-                onClick={clearFilters}
-                className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-xs font-medium text-muted-foreground transition hover:text-brand"
-              >
-                <X className="size-3.5" />
+              <button type="button" onClick={clearFilters} className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-xs font-medium text-muted-foreground transition hover:text-brand">
                 Clear all
               </button>
             </div>
@@ -229,15 +125,25 @@ export function DoctorsCatalog({ doctors }: { doctors: Doctor[] }) {
 
       <div className="flex items-center justify-between gap-4">
         <p className="text-sm text-muted-foreground">
-          Showing <span className="font-semibold text-ink">{filtered.length}</span>{" "}
-          {filtered.length === 1 ? "specialist" : "specialists"}
+          Showing <span className="font-semibold text-ink">{doctors.length}</span>{" "}
+          {doctors.length === 1 ? "specialist" : "specialists"}
+          {pagination ? <span> of {pagination.total}</span> : null}
         </p>
-        <p className="hidden text-xs text-muted-foreground sm:block">
-          Profiles are demo data now — ready to connect to the backend API.
-        </p>
+        {loading ? <p className="text-xs text-muted-foreground">Updating results...</p> : null}
       </div>
 
-      {filtered.length === 0 ? (
+      {error ? (
+        <Card className="rounded-2xl border-destructive/30 bg-destructive/5 py-0">
+          <CardContent className="flex flex-col items-center justify-center px-6 py-12 text-center">
+            <AlertCircle className="size-8 text-destructive" />
+            <h3 className="mt-4 text-lg font-semibold text-ink">Could not load specialists</h3>
+            <p className="mt-2 max-w-md text-sm leading-7 text-muted-foreground">{error}</p>
+            <Button onClick={() => setReloadKey((v) => v + 1)} className="mt-5 rounded-xl bg-brand text-white hover:bg-brand-hover">Try again</Button>
+          </CardContent>
+        </Card>
+      ) : null}
+
+      {!error && doctors.length === 0 && !loading ? (
         <Card className="rounded-2xl border-dashed border-line-brand bg-surface py-0">
           <CardContent className="flex flex-col items-center justify-center px-6 py-14 text-center">
             <div className="flex size-14 items-center justify-center rounded-2xl bg-brand-soft text-brand">
@@ -245,20 +151,32 @@ export function DoctorsCatalog({ doctors }: { doctors: Doctor[] }) {
             </div>
             <h3 className="mt-5 text-lg font-semibold text-ink">No specialists match your filters</h3>
             <p className="mt-2 max-w-md text-sm leading-7 text-muted-foreground">
-              Try a different specialty, city, or price range to see more available doctors.
+              Try a different specialty, city, or consultation fee range. New verified doctors will appear here automatically once approved.
             </p>
-            <Button onClick={clearFilters} variant="outline" className="mt-6 rounded-xl border-line-brand">
-              Clear filters
-            </Button>
+            <Button onClick={clearFilters} variant="outline" className="mt-6 rounded-xl border-line-brand">Clear filters</Button>
           </CardContent>
         </Card>
-      ) : (
-        <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
-          {filtered.map((doctor) => (
+      ) : null}
+
+      {!error && doctors.length > 0 ? (
+        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+          {doctors.map((doctor) => (
             <DoctorCard key={doctor.id} doctor={doctor} />
           ))}
+        </motion.div>
+      ) : null}
+
+      {pagination && pagination.totalPages > 1 ? (
+        <div className="flex items-center justify-center gap-3 pt-2">
+          <Button variant="outline" className="rounded-xl border-line" disabled={!pagination.hasPrevPage || loading} onClick={() => setPage((p) => Math.max(1, p - 1))}>
+            <ChevronLeft className="mr-1 size-4" /> Previous
+          </Button>
+          <p className="text-sm text-muted-foreground">Page <span className="font-semibold text-ink">{pagination.page}</span> of {pagination.totalPages}</p>
+          <Button variant="outline" className="rounded-xl border-line" disabled={!pagination.hasNextPage || loading} onClick={() => setPage((p) => p + 1)}>
+            Next <ChevronRight className="ml-1 size-4" />
+          </Button>
         </div>
-      )}
+      ) : null}
     </div>
   );
 }

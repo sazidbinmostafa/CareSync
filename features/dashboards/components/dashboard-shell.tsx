@@ -14,7 +14,6 @@ import {
   CalendarDays,
   ChartColumn,
   ExternalLink,
-  Info,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -97,7 +96,6 @@ export function DashboardShell({ children }: { children: ReactNode }) {
 
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [noticeVisible, setNoticeVisible] = useState(true);
   const [isSigningOut, setIsSigningOut] = useState(false);
 
   const user = session?.user as
@@ -479,42 +477,6 @@ export function DashboardShell({ children }: { children: ReactNode }) {
           </div>
 
           <main className="px-4 py-6 sm:px-6 sm:py-8 xl:px-8">
-            {noticeVisible ? (
-              <div className="mb-6 flex items-start justify-between gap-3 rounded-2xl border border-line-brand bg-brand-soft/50 px-4 py-3 text-xs leading-6 text-ink-body">
-                <p className="flex items-start gap-2.5">
-                  <Info className="mt-1 size-4 shrink-0 text-brand" />
-
-                  <span>
-                    <span className="font-semibold text-foreground">
-                      Frontend demo mode.
-                    </span>{" "}
-                    {user
-                      ? `Signed in as ${user.name ?? user.email}.`
-                      : "You are viewing a demo session."}{" "}
-                    All dashboard actions update local mock data only and are
-                    not saved to a server.{" "}
-                    {!user ? (
-                      <Link
-                        href="/login"
-                        className="font-semibold text-brand hover:underline"
-                      >
-                        Sign in
-                      </Link>
-                    ) : null}
-                  </span>
-                </p>
-
-                <button
-                  type="button"
-                  onClick={() => setNoticeVisible(false)}
-                  aria-label="Dismiss demo notice"
-                  className="rounded-md p-0.5 text-muted-foreground transition hover:text-foreground"
-                >
-                  <X className="size-4" />
-                </button>
-              </div>
-            ) : null}
-
             {children}
           </main>
         </div>
