@@ -456,7 +456,16 @@ function buildActivities(
     .filter((item): item is NonNullable<typeof item> => item !== null)
     .sort((a, b) => b.sortMs - a.sortMs)
     .slice(0, 6)
-    .map(({ sortMs: _sortMs, ...item }) => item);
+    .map((entry) => ({
+      id: entry.id,
+      type: entry.type,
+      title: entry.title,
+      description: entry.description,
+      createdAt: entry.createdAt,
+      timeLabel: entry.timeLabel,
+      dayOffset: entry.dayOffset,
+      status: entry.status,
+    }));
 }
 
 export function DoctorDashboardProvider({

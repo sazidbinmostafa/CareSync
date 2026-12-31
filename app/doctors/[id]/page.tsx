@@ -4,6 +4,10 @@ import Image from "next/image";
 import { notFound } from "next/navigation";
 import { ArrowLeft, BadgeCheck, CalendarClock, GraduationCap, MapPin, Star, Stethoscope } from "lucide-react";
 
+import {
+  DoctorReviewsPanel,
+  SaveDoctorButton,
+} from "@/components/doctors/doctor-reviews-panel";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -44,9 +48,12 @@ async function DoctorProfileLoader({ params }: { params: Promise<{ id: string }>
             <p className="text-xs text-muted-foreground">Consultation fee</p>
             <p className="text-2xl font-bold text-ink">BDT {doctor.fee.toLocaleString()}</p>
           </div>
-          <Button nativeButton={false} render={<Link href={`/doctors/${encodeURIComponent(doctor.id)}/book`} />} className="mt-6 h-11 w-full rounded-xl bg-brand text-white hover:bg-brand-hover">
-            Book Appointment
-          </Button>
+          <div className="mt-6 space-y-3">
+            <Button nativeButton={false} render={<Link href={`/doctors/${encodeURIComponent(doctor.id)}/book`} />} className="h-11 w-full rounded-xl bg-brand text-white hover:bg-brand-hover">
+              Book Appointment
+            </Button>
+            <SaveDoctorButton doctorId={doctor.id} />
+          </div>
         </CardContent>
       </Card>
 
@@ -96,6 +103,8 @@ async function DoctorProfileLoader({ params }: { params: Promise<{ id: string }>
             </Button>
           </CardContent>
         </Card>
+
+        <DoctorReviewsPanel doctorId={doctor.id} />
       </div>
     </div>
   );

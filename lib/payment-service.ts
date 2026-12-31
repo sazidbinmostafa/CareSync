@@ -125,3 +125,70 @@ export async function getAdminPayments(
     pagination: res?.pagination ?? null,
   };
 }
+
+export type InitiatePaymentResult = {
+  paymentId: string;
+  appointmentId: string;
+  transactionId: string;
+  amount: number;
+  currency: string;
+  status: string;
+  gatewayPageUrl: string;
+};
+
+export async function initiatePayment(
+  appointmentId: string,
+): Promise<InitiatePaymentResult> {
+  const res = await api.post<Envelope<InitiatePaymentResult>>("/payments/initiate", {
+    appointmentId,
+  });
+  return res.data as InitiatePaymentResult;
+}
+
+/**
+ * Downloads a real server-generated PDFKit invoice for a verified paid payment.
+ * Never fabricates client-side HTML invoices.
+ */
+export async function downloadPaymentInvoicePdf(
+  paymentId: string,
+  fallbackFilename = `CareSync-Invoice-${paymentId}.pdf`,
+): Promise<void> {
+  const { getApiToken } = await import("@/lib/auth-client");
+  const { API_BASE_URL } = await import("@/lib/api-fetch");
+  const token = await getApiToken();
+  if (!token) {
+    throw new Error("Please sign in to download your invoice.");
+  }
+
+  const base = (API_BASE_URL ?? "").replace(/\/+$/, "");
+  const response = await fetch(
+    `${base}/payments/${encodeURIComponent(paymentId)}/invoice`,
+    {
+      method: "GET",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        Accept: "application/pdf",
+      },
+      cache: "no-store",
+    },
+  );
+
+  if (!response.ok) {
+    const errJson = (await response.json().catch(() => null)) as { message?: string } | null;
+    throw new Error(errJson?.message || "Unable to download PDF invoice.");
+  }
+
+  const blob = await response.blob();
+  const disposition = response.headers.get("content-disposition") ?? "";
+  const match = disposition.match(/filename="?([^";]+)"?/i);
+  const filename = match?.[1] || fallbackFilename;
+
+  const objectUrl = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = objectUrl;
+  anchor.download = filename;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  window.setTimeout(() => URL.revokeObjectURL(objectUrl), 10_000);
+}

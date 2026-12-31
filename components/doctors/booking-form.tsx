@@ -14,7 +14,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { useSession } from "@/lib/auth-client";
 import type { Doctor } from "@/lib/care-data";
 import { createAppointment } from "@/lib/appointment-service";
-import { getPaymentConfig, type PaymentConfig } from "@/lib/payment-service";
+import { getPaymentConfig, initiatePayment, type PaymentConfig } from "@/lib/payment-service";
 import { slotService, type SlotDto } from "@/lib/slot-service";
 
 type BookingResult = { appointmentId: string; status: string; paymentStatus: string };
@@ -174,6 +174,29 @@ export function BookingForm({ doctor }: { doctor: Doctor }) {
                     The operator can confirm this appointment from their dashboard.
                   </p>
                   <div className="mt-4 flex flex-wrap gap-3">
+                    {paymentConfig?.onlinePaymentEnabled ? (
+                      <Button
+                        type="button"
+                        onClick={async () => {
+                          try {
+                            const session = await initiatePayment(result.appointmentId);
+                            if (session.gatewayPageUrl) {
+                              window.location.href = session.gatewayPageUrl;
+                            }
+                          } catch (err) {
+                            toast.error(
+                              err instanceof Error
+                                ? err.message
+                                : "Unable to initiate online payment.",
+                            );
+                          }
+                        }}
+                        className="rounded-xl bg-emerald-600 text-white hover:bg-emerald-700"
+                      >
+                        <CreditCard className="mr-2 size-4" />
+                        Pay Now via SSLCommerz
+                      </Button>
+                    ) : null}
                     <Button nativeButton={false} render={<Link href="/dashboard/patient/appointments" />} className="rounded-xl bg-brand text-white hover:bg-brand-hover">View my appointments</Button>
                     <Button nativeButton={false} render={<Link href="/doctors" />} variant="outline" className="rounded-xl border-line">Browse more specialists</Button>
                   </div>

@@ -403,7 +403,15 @@ export function ScheduleView() {
             </CardTitle>
           </div>
           <div className="flex flex-wrap gap-1.5">
-            {(["all", "available", "booked", "blocked", ...(dateSlots.some((s) => s.status === "held") ? (["held"] as const) : [])]).map((filter) => (
+            {(
+              [
+                "all",
+                "available",
+                "booked",
+                "blocked",
+                ...(dateSlots.some((s) => s.status === "held") ? (["held"] as const) : []),
+              ] as const
+            ).map((filter) => (
               <button
                 key={filter}
                 type="button"

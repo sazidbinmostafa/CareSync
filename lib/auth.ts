@@ -13,6 +13,9 @@ if (!mongoURI) {
 const client = new MongoClient(mongoURI);
 const db = client.db(databaseName);
 
+const googleClientId = process.env.GOOGLE_CLIENT_ID?.trim();
+const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET?.trim();
+
 export const auth = betterAuth({
   // Environment (BETTER_AUTH_SECRET / BETTER_AUTH_URL)
   secret: process.env.BETTER_AUTH_SECRET,
@@ -36,7 +39,20 @@ export const auth = betterAuth({
   // Enabled Methods
   emailAndPassword: {
     enabled: true,
+    minPasswordLength: 8,
   },
+
+  // Optional Google OAuth (enabled automatically when credentials are configured)
+  ...(googleClientId && googleClientSecret
+    ? {
+        socialProviders: {
+          google: {
+            clientId: googleClientId,
+            clientSecret: googleClientSecret,
+          },
+        },
+      }
+    : {}),
 
   // User Data Fields
   user: {

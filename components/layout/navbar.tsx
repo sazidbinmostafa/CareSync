@@ -92,7 +92,11 @@ export default function Navbar() {
   const role = user?.role ?? "patient";
   const dashboardHref = getDashboardHref(role);
   const appointmentsHref =
-    role === "operator" ? "/dashboard/operator/appointments" : `${dashboardHref}?tab=appointments`;
+    role === "operator"
+      ? "/dashboard/operator/appointments"
+      : role === "admin"
+        ? "/dashboard/admin/appointments"
+        : "/dashboard/patient/appointments";
   const isAuthenticated = !!user;
 
   const isActive = (href: string) => {
@@ -439,6 +443,83 @@ export default function Navbar() {
                       <span>View All Departments</span>
                       <ArrowUpRight size={16} />
                     </SheetClose>
+                  </div>
+
+                  <div className="flex flex-col gap-2 border-t border-line pt-4">
+                    {isAuthenticated ? (
+                      <>
+                        <SheetClose
+                          nativeButton={false}
+                          render={
+                            <Link
+                              href={dashboardHref}
+                              className="flex items-center gap-3 rounded-xl bg-surface px-4 py-3 text-sm font-semibold text-ink hover:bg-brand-soft hover:text-brand"
+                            />
+                          }
+                        >
+                          <LayoutDashboard size={18} className="text-brand" />
+                          Dashboard
+                        </SheetClose>
+                        <SheetClose
+                          nativeButton={false}
+                          render={
+                            <Link
+                              href={appointmentsHref}
+                              className="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium text-foreground/85 hover:bg-brand-soft hover:text-brand"
+                            />
+                          }
+                        >
+                          <CalendarDays size={18} className="text-brand" />
+                          {role === "operator" || role === "admin" ? "Schedule Queue" : "My Appointments"}
+                        </SheetClose>
+                        <SheetClose
+                          nativeButton={false}
+                          render={
+                            <Link
+                              href="/profile"
+                              className="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium text-foreground/85 hover:bg-brand-soft hover:text-brand"
+                            />
+                          }
+                        >
+                          <Settings size={18} className="text-brand" />
+                          Profile Settings
+                        </SheetClose>
+                        <button
+                          type="button"
+                          onClick={handleLogout}
+                          disabled={isSigningOut}
+                          className="flex items-center gap-3 rounded-xl px-4 py-3 text-left text-sm font-semibold text-destructive hover:bg-destructive/10"
+                        >
+                          <LogOut size={18} />
+                          {isSigningOut ? "Signing out..." : "Logout"}
+                        </button>
+                      </>
+                    ) : (
+                      <div className="grid grid-cols-2 gap-2">
+                        <SheetClose
+                          nativeButton={false}
+                          render={
+                            <Link
+                              href="/login"
+                              className="inline-flex h-11 items-center justify-center rounded-xl border border-line-brand text-sm font-semibold text-ink hover:bg-accent-soft"
+                            />
+                          }
+                        >
+                          Login
+                        </SheetClose>
+                        <SheetClose
+                          nativeButton={false}
+                          render={
+                            <Link
+                              href="/register"
+                              className="inline-flex h-11 items-center justify-center rounded-xl bg-brand text-sm font-semibold text-white hover:bg-brand-hover"
+                            />
+                          }
+                        >
+                          Register
+                        </SheetClose>
+                      </div>
+                    )}
                   </div>
 
                 </div>
