@@ -1,3 +1,4 @@
+
 "use client";
 
 import Link from "next/link";
@@ -38,6 +39,7 @@ const QUICK_PROMPTS = [
 /** Renders inline **bold** segments safely without dangerouslySetInnerHTML. */
 function renderInlineBold(line: string) {
   const parts = line.split(/(\*\*[^*]+\*\*)/g);
+
   return parts.map((part, i) => {
     if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
       return (
@@ -46,18 +48,23 @@ function renderInlineBold(line: string) {
         </strong>
       );
     }
+
     return <span key={i}>{part}</span>;
   });
 }
 
 function FormattedReply({ text }: { text: string }) {
   const lines = text.split(/\r?\n/);
+
   return (
     <div className="space-y-1.5">
       {lines.map((rawLine, idx) => {
         const line = rawLine.trim();
+
         if (!line) return <div key={idx} className="h-1.5" />;
+
         const headingMatch = line.match(/^#{1,4}\s+(.*)$/);
+
         if (headingMatch) {
           return (
             <p key={idx} className="pt-1 text-sm font-semibold text-ink">
@@ -65,15 +72,20 @@ function FormattedReply({ text }: { text: string }) {
             </p>
           );
         }
+
         const bulletMatch = line.match(/^[-*•]\s+(.*)$/);
+
         if (bulletMatch) {
           return (
             <div key={idx} className="flex items-start gap-2 pl-1">
               <span className="mt-2.5 size-1.5 shrink-0 rounded-full bg-brand" />
-              <p className="flex-1 leading-7">{renderInlineBold(bulletMatch[1])}</p>
+              <p className="flex-1 leading-7">
+                {renderInlineBold(bulletMatch[1])}
+              </p>
             </div>
           );
         }
+
         return (
           <p key={idx} className="leading-7">
             {renderInlineBold(line)}
@@ -90,16 +102,24 @@ export function AssistantChat() {
 
   const [status, setStatus] = useState<AssistantStatus | null>(null);
   const [statusLoading, setStatusLoading] = useState(true);
-  const [conversations, setConversations] = useState<AssistantConversationSummary[]>([]);
+  const [conversations, setConversations] = useState<
+    AssistantConversationSummary[]
+  >([]);
   const [sessionId, setSessionId] = useState<string | undefined>(undefined);
   const [messages, setMessages] = useState<AssistantChatMessage[]>([]);
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
   const bottomRef = useRef<HTMLDivElement | null>(null);
+  const wasAuthenticated = useRef(isAuthenticated);
 
   const loadConversations = useCallback(async () => {
-    if (!isAuthenticated) return;
+    if (!isAuthenticated) {
+      setConversations([]);
+      return;
+    }
+
     try {
       const list = await assistantService.listConversations();
       setConversations(list);
@@ -108,8 +128,10 @@ export function AssistantChat() {
     }
   }, [isAuthenticated]);
 
+  // Load assistant status.
   useEffect(() => {
     let active = true;
+
     assistantService
       .getStatus()
       .then((res) => {
@@ -119,8 +141,8 @@ export function AssistantChat() {
         if (active) {
           setStatus({
             configured: false,
-            provider: "gemini",
-            model: "gemini-3.5-flash-lite",
+            provider: "groq",
+            model: "openai/gpt-oss-120b",
             message: "Unable to reach the AI assistant service right now.",
           });
         }
@@ -128,35 +150,59 @@ export function AssistantChat() {
       .finally(() => {
         if (active) setStatusLoading(false);
       });
+
     return () => {
       active = false;
     };
   }, []);
 
+  // Load authenticated user's conversation history.
   useEffect(() => {
-    if (!isAuthenticated) return;
-    let active = true;
-    assistantService
-      .listConversations()
-      .then((list) => {
-        if (active) setConversations(list);
-      })
-      .catch(() => {
-        // Best-effort history loading.
-      });
-    return () => {
-      active = false;
-    };
+  if (!isAuthenticated) return;
+
+  let active = true;
+
+  assistantService
+    .listConversations()
+    .then((list) => {
+      if (active) setConversations(list);
+    })
+    .catch(() => {
+      // Best-effort history loading.
+    });
+
+  return () => {
+    active = false;
+  };
+}, [isAuthenticated]);
+
+  // Start a fresh conversation when authentication changes.
+  // Guest conversations cannot be transferred into authenticated history.
+  useEffect(() => {
+    if (wasAuthenticated.current === isAuthenticated) return;
+
+    wasAuthenticated.current = isAuthenticated;
+
+    setSessionId(undefined);
+    setMessages([]);
+    setError(null);
   }, [isAuthenticated]);
 
+  // Keep the latest message visible.
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+    bottomRef.current?.scrollIntoView({
+      behavior: "smooth",
+      block: "end",
+    });
   }, [messages, sending]);
 
   const sendMessage = async (rawText?: string) => {
     const text = (rawText ?? input).trim();
-    if (!text || sending) return;
+
+    if (!text || sending || !status?.configured) return;
+
     setError(null);
+
     if (!rawText) setInput("");
 
     const optimistic: AssistantChatMessage = {
@@ -164,12 +210,18 @@ export function AssistantChat() {
       text,
       createdAt: new Date().toISOString(),
     };
+
     setMessages((prev) => [...prev, optimistic]);
     setSending(true);
 
     try {
-      const res = await assistantService.chat({ message: text, sessionId });
+      const res = await assistantService.chat({
+        message: text,
+        sessionId,
+      });
+
       setSessionId(res.sessionId);
+
       setMessages((prev) => [
         ...prev,
         {
@@ -180,15 +232,21 @@ export function AssistantChat() {
           recommendedDoctors: res.recommendedDoctors ?? [],
         },
       ]);
-      if (isAuthenticated) void loadConversations();
+
+      if (isAuthenticated) {
+        void loadConversations();
+      }
     } catch (err) {
       const message =
         err instanceof Error
           ? err.message
           : "Unable to get a response from the AI assistant.";
+
       setError(message);
       toast.error(message);
+
       setMessages((prev) => prev.slice(0, -1));
+
       if (!rawText) setInput(text);
     } finally {
       setSending(false);
@@ -198,25 +256,35 @@ export function AssistantChat() {
   const openConversation = async (targetSessionId: string) => {
     try {
       const detail = await assistantService.getConversation(targetSessionId);
+
       setSessionId(detail.sessionId);
       setMessages(detail.messages);
       setError(null);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Could not load conversation.");
+      toast.error(
+        err instanceof Error ? err.message : "Could not load conversation.",
+      );
     }
   };
 
   const deleteConversation = async (targetSessionId: string) => {
     try {
       await assistantService.deleteConversation(targetSessionId);
-      setConversations((prev) => prev.filter((c) => c.sessionId !== targetSessionId));
+
+      setConversations((prev) =>
+        prev.filter((c) => c.sessionId !== targetSessionId),
+      );
+
       if (sessionId === targetSessionId) {
         setSessionId(undefined);
         setMessages([]);
       }
+
       toast.success("Conversation deleted.");
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Could not delete conversation.");
+      toast.error(
+        err instanceof Error ? err.message : "Could not delete conversation.",
+      );
     }
   };
 
@@ -224,6 +292,7 @@ export function AssistantChat() {
     setSessionId(undefined);
     setMessages([]);
     setError(null);
+    setInput("");
   };
 
   if (statusLoading) {
@@ -252,6 +321,7 @@ export function AssistantChat() {
 
             <div className="mt-4 flex items-center justify-between text-xs text-muted-foreground">
               <span>Status</span>
+
               <Badge
                 variant="outline"
                 className={
@@ -269,6 +339,7 @@ export function AssistantChat() {
                 <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                   Recent Chats
                 </p>
+
                 {conversations.length === 0 ? (
                   <p className="mt-3 text-xs text-muted-foreground">
                     Your saved chats will appear here.
@@ -286,15 +357,20 @@ export function AssistantChat() {
                       >
                         <button
                           type="button"
-                          onClick={() => void openConversation(conv.sessionId)}
+                          onClick={() =>
+                            void openConversation(conv.sessionId)
+                          }
                           className="min-w-0 flex-1 truncate text-left font-medium"
                         >
                           {conv.title}
                         </button>
+
                         <button
                           type="button"
                           aria-label="Delete conversation"
-                          onClick={() => void deleteConversation(conv.sessionId)}
+                          onClick={() =>
+                            void deleteConversation(conv.sessionId)
+                          }
                           className="rounded p-1 text-muted-foreground opacity-60 hover:bg-rose-500/10 hover:text-rose-600 hover:opacity-100"
                         >
                           <Trash2 className="size-3.5" />
@@ -306,7 +382,10 @@ export function AssistantChat() {
               </div>
             ) : (
               <p className="mt-4 rounded-xl bg-surface p-3 text-xs leading-5 text-muted-foreground">
-                <Link href="/login" className="font-semibold text-brand hover:underline">
+                <Link
+                  href="/login"
+                  className="font-semibold text-brand hover:underline"
+                >
                   Sign in
                 </Link>{" "}
                 to save your assistant conversation history across sessions.
@@ -321,28 +400,39 @@ export function AssistantChat() {
               <AlertTriangle className="size-3.5 shrink-0" />
               Safety reminder
             </p>
+
             <p className="mt-1.5">
-              This assistant provides general guidance only and cannot diagnose conditions. For
-              emergencies, call <strong>999</strong> immediately.
+              This assistant provides general guidance only and cannot
+              diagnose conditions. For emergencies, call{" "}
+              <strong>999</strong> immediately.
             </p>
           </CardContent>
         </Card>
       </div>
 
       {/* Chat panel */}
-      <Card className="flex min-h-[540px] flex-col overflow-hidden rounded-3xl border-line bg-card py-0 shadow-sm">
+      <Card className="flex min-h-135 flex-col overflow-hidden rounded-3xl border-line bg-card py-0 shadow-sm">
         <div className="flex items-center justify-between border-b border-line bg-surface/50 px-6 py-4">
           <div className="flex items-center gap-3">
             <div className="flex size-10 items-center justify-center rounded-xl bg-brand-soft text-brand">
               <Bot className="size-5" />
             </div>
+
             <div>
-              <h2 className="text-sm font-semibold text-ink">CareSync AI Health Assistant</h2>
+              <h2 className="text-sm font-semibold text-ink">
+                CareSync AI Health Assistant
+              </h2>
+
               <p className="text-xs text-muted-foreground">
-                Powered by Google Gemini ({status?.model || "gemini-3.5-flash-lite"})
+                Powered by{" "}
+                {status?.provider === "groq"
+                  ? "Groq"
+                  : status?.provider || "AI"}{" "}
+                ({status?.model || "AI model"})
               </p>
             </div>
           </div>
+
           <Link
             href="/doctors"
             className="hidden items-center gap-1.5 rounded-xl border border-line-brand px-3 py-1.5 text-xs font-semibold text-brand hover:bg-brand-soft sm:inline-flex"
@@ -355,7 +445,10 @@ export function AssistantChat() {
         <div className="flex-1 space-y-5 overflow-y-auto p-6">
           {!status?.configured ? (
             <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-6 text-sm leading-7 text-amber-900 dark:text-amber-200">
-              <p className="font-semibold">AI Health Assistant is currently unavailable</p>
+              <p className="font-semibold">
+                AI Health Assistant is currently unavailable
+              </p>
+
               <p className="mt-1">{status?.message}</p>
             </div>
           ) : null}
@@ -366,12 +459,17 @@ export function AssistantChat() {
                 <div className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-brand-soft text-brand">
                   <Sparkles className="size-6" />
                 </div>
-                <h3 className="mt-4 text-xl font-bold text-ink">How can I help guide your care?</h3>
+
+                <h3 className="mt-4 text-xl font-bold text-ink">
+                  How can I help guide your care?
+                </h3>
+
                 <p className="mt-2 text-sm leading-7 text-muted-foreground">
-                  Describe your symptoms or questions to discover which CareSync department or
-                  specialist may be right for you.
+                  Describe your symptoms or questions to discover which
+                  CareSync department or specialist may be right for you.
                 </p>
               </div>
+
               <div className="mt-7 grid gap-3 sm:grid-cols-2">
                 {QUICK_PROMPTS.map((prompt) => (
                   <button
@@ -389,16 +487,20 @@ export function AssistantChat() {
           ) : (
             messages.map((msg, idx) => {
               const isUser = msg.role === "user";
+
               return (
                 <div
                   key={`${msg.role}-${idx}`}
-                  className={`flex gap-3 ${isUser ? "justify-end" : "justify-start"}`}
+                  className={`flex gap-3 ${
+                    isUser ? "justify-end" : "justify-start"
+                  }`}
                 >
                   {!isUser ? (
                     <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand">
                       <Bot className="size-4" />
                     </div>
                   ) : null}
+
                   <div
                     className={`max-w-[82%] rounded-2xl px-4 py-3 text-sm leading-7 ${
                       isUser
@@ -411,6 +513,7 @@ export function AssistantChat() {
                     ) : (
                       <FormattedReply text={msg.text} />
                     )}
+
                     {!isUser &&
                     msg.recommendedDepartments &&
                     msg.recommendedDepartments.length > 0 ? (
@@ -418,10 +521,13 @@ export function AssistantChat() {
                         <span className="w-full text-[11px] font-semibold text-muted-foreground">
                           Suggested departments:
                         </span>
+
                         {msg.recommendedDepartments.map((dept) => (
                           <Link
                             key={dept}
-                            href={`/doctors?department=${encodeURIComponent(dept)}`}
+                            href={`/doctors?department=${encodeURIComponent(
+                              dept,
+                            )}`}
                             className="inline-flex items-center gap-1 rounded-full border border-line-brand bg-card px-3 py-1 text-xs font-semibold text-brand hover:bg-brand-soft"
                           >
                             <Stethoscope className="size-3" />
@@ -430,6 +536,7 @@ export function AssistantChat() {
                         ))}
                       </div>
                     ) : null}
+
                     {!isUser &&
                     msg.recommendedDoctors &&
                     msg.recommendedDoctors.length > 0 ? (
@@ -437,6 +544,7 @@ export function AssistantChat() {
                         <span className="block text-[11px] font-semibold text-muted-foreground">
                           Matching verified specialists:
                         </span>
+
                         <div className="grid gap-2 sm:grid-cols-2">
                           {msg.recommendedDoctors.map((doc) => (
                             <Link
@@ -448,10 +556,14 @@ export function AssistantChat() {
                                 <p className="truncate text-xs font-semibold text-ink group-hover:text-brand">
                                   {doc.fullName}
                                 </p>
+
                                 <p className="truncate text-[11px] text-muted-foreground">
                                   {doc.specialization} • BDT{" "}
-                                  {Number(doc.consultationFee || 0).toLocaleString()}
+                                  {Number(
+                                    doc.consultationFee || 0,
+                                  ).toLocaleString()}
                                 </p>
+
                                 {doc.city ? (
                                   <p className="mt-0.5 flex items-center gap-1 truncate text-[10px] text-muted-foreground">
                                     <MapPin className="size-2.5 shrink-0" />
@@ -459,6 +571,7 @@ export function AssistantChat() {
                                   </p>
                                 ) : null}
                               </div>
+
                               <ArrowRight className="size-3.5 shrink-0 text-brand transition-transform group-hover:translate-x-0.5" />
                             </Link>
                           ))}
@@ -466,6 +579,7 @@ export function AssistantChat() {
                       </div>
                     ) : null}
                   </div>
+
                   {isUser ? (
                     <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-navy/10 text-ink dark:bg-white/10">
                       <UserRound className="size-4" />
@@ -481,6 +595,7 @@ export function AssistantChat() {
               <div className="flex size-9 items-center justify-center rounded-xl bg-brand-soft text-brand">
                 <Bot className="size-4" />
               </div>
+
               <div className="inline-flex items-center gap-2 rounded-2xl border border-line bg-surface px-4 py-3 text-sm text-muted-foreground">
                 <Loader2 className="size-4 animate-spin" />
                 Thinking...
@@ -519,12 +634,18 @@ export function AssistantChat() {
               placeholder="Ask about symptoms, preparing for a visit, or which specialist to see..."
               className="flex-1 resize-none rounded-xl border border-line bg-card px-3.5 py-2.5 text-sm outline-none placeholder:text-muted-foreground/70 focus-visible:border-brand focus-visible:ring-3 focus-visible:ring-brand/20 disabled:opacity-60"
             />
+
             <Button
               type="submit"
               disabled={!status?.configured || sending || !input.trim()}
               className="h-auto rounded-xl bg-brand px-5 text-white hover:bg-brand-hover disabled:opacity-50"
             >
-              {sending ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />}
+              {sending ? (
+                <Loader2 className="size-4 animate-spin" />
+              ) : (
+                <Send className="size-4" />
+              )}
+
               <span className="sr-only">Send message</span>
             </Button>
           </div>

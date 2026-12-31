@@ -100,11 +100,11 @@ export function DashboardShell({ children }: { children: ReactNode }) {
 
   const user = session?.user as
     | {
-        name?: string | null;
-        email?: string | null;
-        image?: string | null;
-        role?: string | null;
-      }
+      name?: string | null;
+      email?: string | null;
+      image?: string | null;
+      role?: string | null;
+    }
     | undefined;
 
   const userRole = user ? (user.role ?? "patient") : undefined;
@@ -217,8 +217,8 @@ export function DashboardShell({ children }: { children: ReactNode }) {
             ) : null}
 
             {!isCollapsed &&
-            item.title === "Appointments" &&
-            pendingCount > 0 ? (
+              item.title === "Appointments" &&
+              pendingCount > 0 ? (
               <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-amber-500/15 px-1.5 py-0.5 text-[11px] font-bold text-amber-600 dark:text-amber-300">
                 {pendingCount}
               </span>
@@ -340,7 +340,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
           </div>
 
           <div className="mt-auto space-y-3 border-t border-line p-4">
-            {collapsed ? (
+            {collapsed && (
               <>
                 <div className="flex justify-center">
                   <button
@@ -353,20 +353,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                   </button>
                 </div>
 
-                <div className="flex justify-center">
-                  <ThemeToggle className={surfaceThemeToggleClass} />
-                </div>
               </>
-            ) : (
-              <div className="flex items-center justify-between rounded-xl border border-line bg-surface/50 px-3.5 py-2">
-                <span className="text-xs font-medium text-muted-foreground">
-                  Appearance
-                </span>
-
-                <ThemeToggle
-                  className={cn("size-9", surfaceThemeToggleClass)}
-                />
-              </div>
             )}
 
             <button

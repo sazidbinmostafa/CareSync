@@ -662,7 +662,7 @@ function DoctorProfileForm({
               </FormField>
 
               <FormField
-                label="Consultation Fee (à§³) *"
+                label="Consultation Fee (BDT) *"
                 htmlFor="doc-fee"
                 error={errors.consultationFee}
               >
@@ -864,7 +864,7 @@ function DoctorProfileDetails({
     },
     {
       label: "Consultation Fee",
-      value: `à§³${(profile.consultationFee ?? 0).toLocaleString()}`,
+      value: `BDT ${(profile.consultationFee ?? 0).toLocaleString()}`,
       icon: Wallet,
     },
     {

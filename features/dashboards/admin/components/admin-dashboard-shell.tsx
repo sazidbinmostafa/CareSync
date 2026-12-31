@@ -19,7 +19,6 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
-import { ThemeToggle } from "@/components/layout/theme-toggle";
 import {
   Sheet,
   SheetContent,
@@ -144,10 +143,6 @@ export function AdminDashboardShell({ children }: { children: ReactNode }) {
           </div>
 
           <div className="space-y-3 border-t border-line p-4">
-            <div className="flex items-center justify-between rounded-xl border border-line bg-surface/50 px-3 py-2">
-              <span className="text-xs font-medium text-muted-foreground">Theme</span>
-              <ThemeToggle className="size-8 border-line bg-card text-ink hover:bg-accent-soft dark:border-white/15 dark:bg-white/10 dark:text-white" />
-            </div>
             <button
               type="button"
               onClick={() => void handleLogout()}

@@ -1,7 +1,6 @@
 
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import {
   Activity,
@@ -15,9 +14,7 @@ import {
   UserRound,
 } from "lucide-react";
 
-import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { cn } from "@/lib/utils";
-import { getPatientInitials } from "../services/patient-dashboard.service";
 import type { PatientInfo } from "../types/patient-dashboard.types";
 
 const NAV_ITEMS = [
@@ -39,7 +36,6 @@ interface PatientSidebarProps {
 
 export function PatientSidebar({
   pathname,
-  patient,
   collapsed,
   onCollapse,
   onExpand,
@@ -95,39 +91,7 @@ export function PatientSidebar({
       </div>
 
       <div className="space-y-5 overflow-y-auto px-4 py-5">
-        <Link
-          href="/profile"
-          title={collapsed ? patient.fullName : undefined}
-          className={cn(
-            "flex items-center gap-3 rounded-2xl border border-line bg-surface/70 p-3 transition hover:border-line-brand hover:bg-brand-soft/40",
-            collapsed && "justify-center p-2",
-          )}
-        >
-          <span className="relative flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-linear-to-br from-[#0875F9] to-[#08BFAF] text-xs font-bold text-white">
-            {patient.image ? (
-              <Image
-                src={patient.image}
-                alt={patient.fullName}
-                fill
-                sizes="44px"
-                className="object-cover"
-              />
-            ) : (
-              getPatientInitials(patient.fullName)
-            )}
-          </span>
-
-          {!collapsed && (
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-sm font-semibold text-foreground">
-                {patient.fullName}
-              </span>
-              <span className="mt-0.5 block truncate text-xs text-muted-foreground">
-                Patient Account
-              </span>
-            </span>
-          )}
-        </Link>
+        
 
         <nav aria-label="Patient dashboard navigation" className="space-y-1.5">
           {NAV_ITEMS.map((item) => {
@@ -159,7 +123,7 @@ export function PatientSidebar({
       </div>
 
       <div className="mt-auto space-y-3 border-t border-line p-4">
-        {collapsed ? (
+        {collapsed && (
           <>
             <button
               type="button"
@@ -169,15 +133,7 @@ export function PatientSidebar({
             >
               <PanelLeftOpen className="size-4.5" />
             </button>
-            <div className="flex justify-center">
-              <ThemeToggle />
-            </div>
           </>
-        ) : (
-          <div className="flex items-center justify-between rounded-xl border border-line bg-surface/50 px-3.5 py-2">
-            <span className="text-xs font-medium text-muted-foreground">Appearance</span>
-            <ThemeToggle className="size-9" />
-          </div>
         )}
 
         <Link
