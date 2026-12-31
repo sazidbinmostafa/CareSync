@@ -425,31 +425,11 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                 <RotateCcw className="size-4.5" />
               </button>
 
-              {isPending ? (
+              {isPending && (
                 <div
                   className="h-10 w-24 animate-pulse rounded-xl bg-muted"
                   aria-hidden="true"
                 />
-              ) : user ? (
-                <Link
-                  href="/dashboard/operator/profile"
-                  className="hidden items-center gap-2 rounded-xl border border-line bg-card py-1.5 pl-1.5 pr-3 transition hover:bg-accent-soft sm:flex"
-                >
-                  <span className="flex size-7 items-center justify-center rounded-full bg-brand text-xs font-bold text-white">
-                    {getInitials(user.name)}
-                  </span>
-
-                  <span className="max-w-28 truncate text-xs font-semibold text-foreground">
-                    {user.name ?? "Operator"}
-                  </span>
-                </Link>
-              ) : (
-                <Link
-                  href="/login"
-                  className="hidden h-10 items-center rounded-xl border border-line-brand bg-card px-4 text-xs font-semibold text-brand transition hover:bg-brand-soft sm:inline-flex"
-                >
-                  Sign In
-                </Link>
               )}
 
               <Link

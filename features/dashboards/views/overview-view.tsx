@@ -20,9 +20,14 @@ import {
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { useSession } from "@/lib/auth-client";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { cn } from "@/lib/utils";
+
 import { useDoctorDashboard } from "@/features/dashboards/context/doctor-dashboard-context";
 import {
   getOverviewStats,
@@ -31,6 +36,7 @@ import {
   getWeeklyRevenue,
   getMonthlyRevenue,
 } from "@/features/dashboards/services/dashboard-service";
+
 import { StatCard } from "@/features/dashboards/components/stat-card";
 import { AppointmentStatusBadge } from "@/features/dashboards/components/status-badge";
 import {
@@ -40,16 +46,18 @@ import {
 import { RevenueBarChart } from "@/features/dashboards/components/charts/revenue-bar-chart";
 import { StatusDonutChart } from "@/features/dashboards/components/charts/status-donut-chart";
 import { AppointmentDetailsSheet } from "@/features/dashboards/components/appointment-details-sheet";
+
 import {
   formatCurrency,
   formatDateLabel,
   formatRelativeDay,
   formatTimeRange,
 } from "@/features/dashboards/utils/date-time";
+
 import type { AppointmentStatus } from "@/types/dashboard";
 
 // Keep the initial server and client hydration snapshots identical.
-const emptySubscribe = () => () => { };
+const emptySubscribe = () => () => {};
 const getClientSnapshot = () => true;
 const getServerSnapshot = () => false;
 
@@ -69,8 +77,6 @@ const activityIconMap = {
   profile: UserRound,
 } as const;
 
-
-
 export function OverviewView() {
   const {
     todayKey,
@@ -83,8 +89,6 @@ export function OverviewView() {
     refreshDashboard,
     changeAppointmentStatus,
   } = useDoctorDashboard();
-
-  const { data: session } = useSession();
 
   const [range, setRange] = useState<"weekly" | "monthly">("weekly");
   const [detailsId, setDetailsId] = useState<string | null>(null);
@@ -125,8 +129,18 @@ export function OverviewView() {
 
   const dashboardToday = todayKey;
 
-  const stats = getOverviewStats(appointments, dashboardToday, payments);
-  const upcoming = getUpcomingAppointments(appointments, dashboardToday, 5);
+  const stats = getOverviewStats(
+    appointments,
+    dashboardToday,
+    payments,
+  );
+
+  const upcoming = getUpcomingAppointments(
+    appointments,
+    dashboardToday,
+    5,
+  );
+
   const statusSlices = getStatusDistribution(appointments);
 
   const revenueData =
@@ -135,18 +149,11 @@ export function OverviewView() {
       : getMonthlyRevenue(payments, dashboardToday, 6);
 
   const rangeRevenue = revenueData.reduce(
-    (sum, d) => sum + d.revenue,
+    (sum, item) => sum + item.revenue,
     0,
   );
 
-  const sessionUser = session?.user as
-    | { name?: string | null }
-    | undefined;
-
-  const greetingName =
-    sessionUser?.name?.trim() ||
-    profile?.name?.trim() ||
-    "Doctor";
+  const greetingName = profile?.name?.trim() || "Doctor";
 
   const openDetails = (id: string, reject = false) => {
     setDetailsId(id);
@@ -155,7 +162,7 @@ export function OverviewView() {
   };
 
   const renderQuickActions = (
-    aptId: string,
+    appointmentId: string,
     status: AppointmentStatus,
   ) => {
     if (status === "pending") {
@@ -164,7 +171,9 @@ export function OverviewView() {
           <Button
             type="button"
             size="sm"
-            onClick={() => changeAppointmentStatus(aptId, "confirmed")}
+            onClick={() =>
+              changeAppointmentStatus(appointmentId, "confirmed")
+            }
             className="h-8 rounded-lg bg-[#0875F9] px-2.5 text-xs font-semibold text-white hover:bg-[#0666dd]"
           >
             <Check className="mr-1 size-3.5" />
@@ -175,7 +184,7 @@ export function OverviewView() {
             type="button"
             size="sm"
             variant="outline"
-            onClick={() => openDetails(aptId, true)}
+            onClick={() => openDetails(appointmentId, true)}
             aria-label="Reject appointment request"
             className="h-8 rounded-lg border-rose-500/25 px-2 text-xs font-semibold text-rose-600 hover:bg-rose-500/10 dark:text-rose-300"
           >
@@ -191,7 +200,9 @@ export function OverviewView() {
         <Button
           type="button"
           size="sm"
-          onClick={() => changeAppointmentStatus(aptId, "completed")}
+          onClick={() =>
+            changeAppointmentStatus(appointmentId, "completed")
+          }
           className="h-8 rounded-lg bg-[#08BFAF] px-2.5 text-xs font-semibold text-white hover:opacity-90"
         >
           <Check className="mr-1 size-3.5" />
@@ -204,24 +215,27 @@ export function OverviewView() {
   };
 
   return (
-      <div className="space-y-6">
-        {error ? (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-500/30 bg-rose-500/10 px-5 py-4 text-sm text-rose-700 dark:text-rose-200">
-            <span>{error}</span>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={loading}
-              onClick={() => void refreshDashboard().catch(() => undefined)}
-              className="rounded-xl"
-            >
-              Retry
-            </Button>
-          </div>
-        ) : null}
+    <div className="space-y-6">
+      {error ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-500/30 bg-rose-500/10 px-5 py-4 text-sm text-rose-700 dark:text-rose-200">
+          <span>{error}</span>
 
-        <DashboardPageHeader
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={loading}
+            onClick={() =>
+              void refreshDashboard().catch(() => undefined)
+            }
+            className="rounded-xl"
+          >
+            Retry
+          </Button>
+        </div>
+      ) : null}
+
+      <DashboardPageHeader
         eyebrow={formatDateLabel(dashboardToday, "long")}
         title={`Welcome back, ${greetingName}`}
         description="Here's what's happening with your consultations, schedule, and practice today."
@@ -250,6 +264,7 @@ export function OverviewView() {
         }
       />
 
+      {/* Overview statistics */}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
           label="Total Appointments"
@@ -290,6 +305,7 @@ export function OverviewView() {
         />
       </div>
 
+      {/* Revenue and appointment status */}
       <div className="grid gap-6 xl:grid-cols-3">
         <Card className="rounded-2xl border-line bg-card py-0 shadow-sm dark:shadow-black/10 xl:col-span-2">
           <CardHeader className="flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between">
@@ -299,7 +315,8 @@ export function OverviewView() {
               </CardTitle>
 
               <p className="mt-1.5 text-xs text-muted-foreground">
-                {range === "weekly" ? "Last 7 days" : "Last 6 months"} verified paid revenue:{" "}
+                {range === "weekly" ? "Last 7 days" : "Last 6 months"}{" "}
+                verified paid revenue:{" "}
                 <span className="font-semibold text-foreground">
                   {formatCurrency(rangeRevenue)}
                 </span>
@@ -355,6 +372,7 @@ export function OverviewView() {
         </Card>
       </div>
 
+      {/* Upcoming appointments and quick actions */}
       <div className="grid gap-6 xl:grid-cols-3">
         <Card className="rounded-2xl border-line bg-card py-0 shadow-sm dark:shadow-black/10 xl:col-span-2">
           <CardHeader className="flex flex-row items-center justify-between p-6 pb-4">
@@ -384,48 +402,57 @@ export function OverviewView() {
               </div>
             ) : (
               <ul className="divide-y divide-line">
-                {upcoming.map((apt) => (
+                {upcoming.map((appointment) => (
                   <li
-                    key={apt.id}
+                    key={appointment.id}
                     className="flex flex-col gap-3 py-4 first:pt-1 last:pb-0 sm:flex-row sm:items-center sm:justify-between"
                   >
                     <div className="flex items-center gap-3.5">
                       <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-xs font-bold text-brand">
-                        {getInitials(apt.patientName)}
+                        {getInitials(appointment.patientName)}
                       </span>
 
                       <div>
                         <p className="text-sm font-semibold text-foreground">
-                          {apt.patientName}
+                          {appointment.patientName}
 
                           <span className="ml-2 text-xs font-normal text-muted-foreground">
-                            ({apt.consultationType})
+                            ({appointment.consultationType})
                           </span>
                         </p>
 
                         <p className="mt-1 text-xs text-muted-foreground">
-                          {apt.date === dashboardToday
+                          {appointment.date === dashboardToday
                             ? "Today"
-                            : formatDateLabel(apt.date)}{" "}
-                          • {formatTimeRange(apt.startTime, apt.endTime)}
+                            : formatDateLabel(appointment.date)}{" "}
+                          •{" "}
+                          {formatTimeRange(
+                            appointment.startTime,
+                            appointment.endTime,
+                          )}
                         </p>
                       </div>
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2 pl-14 sm:pl-0">
-                      <AppointmentStatusBadge status={apt.status} />
+                      <AppointmentStatusBadge
+                        status={appointment.status}
+                      />
 
                       <span className="mr-1 text-sm font-bold text-foreground">
-                        {formatCurrency(apt.fee)}
+                        {formatCurrency(appointment.fee)}
                       </span>
 
-                      {renderQuickActions(apt.id, apt.status)}
+                      {renderQuickActions(
+                        appointment.id,
+                        appointment.status,
+                      )}
 
                       <Button
                         type="button"
                         size="sm"
                         variant="ghost"
-                        onClick={() => openDetails(apt.id)}
+                        onClick={() => openDetails(appointment.id)}
                         className="h-8 rounded-lg px-2 text-xs font-semibold text-muted-foreground hover:text-brand"
                       >
                         <Eye className="size-3.5" />
@@ -507,6 +534,7 @@ export function OverviewView() {
         </Card>
       </div>
 
+      {/* Recent appointment activity */}
       <Card className="rounded-2xl border-line bg-card py-0 shadow-sm dark:shadow-black/10">
         <CardHeader className="p-6 pb-3">
           <CardTitle className="text-lg font-semibold text-[#09265C] dark:text-foreground">
@@ -521,41 +549,42 @@ export function OverviewView() {
         <CardContent className="p-6 pt-2">
           {activities.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-line py-10 text-center text-sm text-muted-foreground">
-              No appointment activity yet. Updates appear here when patients book or appointment statuses change.
+              No appointment activity yet. Updates appear here when
+              patients book or appointment statuses change.
             </div>
           ) : (
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {activities.slice(0, 6).map((item) => {
-              const Icon = activityIconMap[item.type];
+            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+              {activities.slice(0, 6).map((item) => {
+                const Icon = activityIconMap[item.type];
 
-              return (
-                <div
-                  key={item.id}
-                  className="flex items-start gap-3 rounded-2xl border border-line bg-surface/40 p-4"
-                >
-                  <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand">
-                    <Icon className="size-4" />
-                  </span>
+                return (
+                  <div
+                    key={item.id}
+                    className="flex items-start gap-3 rounded-2xl border border-line bg-surface/40 p-4"
+                  >
+                    <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand">
+                      <Icon className="size-4" />
+                    </span>
 
-                  <div className="min-w-0">
-                    <p className="text-sm font-semibold text-foreground">
-                      {item.title}
-                    </p>
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold text-foreground">
+                        {item.title}
+                      </p>
 
-                    <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                      {item.description}
-                    </p>
+                      <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                        {item.description}
+                      </p>
 
-                    <p className="mt-2 text-[11px] font-medium text-brand">
-                      {item.dayOffset === 0
-                        ? item.timeLabel
-                        : formatRelativeDay(item.dayOffset)}
-                    </p>
+                      <p className="mt-2 text-[11px] font-medium text-brand">
+                        {item.dayOffset === 0
+                          ? item.timeLabel
+                          : formatRelativeDay(item.dayOffset)}
+                      </p>
+                    </div>
                   </div>
-                </div>
-              );
-            })}
-          </div>
+                );
+              })}
+            </div>
           )}
         </CardContent>
       </Card>
@@ -566,7 +595,10 @@ export function OverviewView() {
         initialRejectMode={detailsReject}
         onOpenChange={(open) => {
           setDetailsOpen(open);
-          if (!open) setDetailsReject(false);
+
+          if (!open) {
+            setDetailsReject(false);
+          }
         }}
       />
     </div>

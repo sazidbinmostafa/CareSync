@@ -505,7 +505,7 @@ export function DoctorDashboardProvider({
     setError(nextError);
 
     if (nextError) {
-      console.error("Doctor dashboard partial load error:", nextError);
+      console.log("Doctor dashboard partial load error:", nextError);
     }
   }, []);
 
@@ -530,7 +530,7 @@ export function DoctorDashboardProvider({
           const message = getErrorMessage(err);
           setError(message);
 
-          console.error("Unable to load doctor dashboard:", message);
+          console.log("Unable to load doctor dashboard:", message);
         }
       } finally {
         if (!cancelled) {
