@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion } from "motion/react";
@@ -17,7 +17,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
-import { signIn, signOut } from "@/lib/auth-client";
+import { signIn, signOut, useSession } from "@/lib/auth-client";
 import { LoginBrandPanel } from "@/components/auth/login-brand-panel";
 import type { LoginData } from "@/components/auth/login-data";
 import { Button } from "@/components/ui/button";
@@ -25,8 +25,25 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
+type UserRole = "patient" | "operator" | "admin";
+
+function getDashboardPath(role?: string): string {
+  switch (role) {
+    case "admin":
+      return "/dashboard/admin";
+    case "operator":
+      return "/dashboard/operator";
+    case "patient":
+      return "/dashboard/patient";
+    default:
+      return "/";
+  }
+}
+
 export function Login() {
   const router = useRouter();
+  const { data: session, isPending } = useSession();
+
   const [formData, setFormData] = useState<LoginData>({
     email: "",
     password: "",
@@ -36,6 +53,20 @@ export function Login() {
   const [rememberMe, setRememberMe] = useState(false);
   const [touched, setTouched] = useState<Record<string, boolean>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // Redirect users who already have an active session.
+  useEffect(() => {
+    if (isPending || !session?.user) return;
+
+    const user = session.user;
+
+    if (user.isBlocked) {
+      router.replace("/account-blocked");
+      return;
+    }
+
+    router.replace(getDashboardPath(user?.role as UserRole));
+  }, [isPending, session, router]);
 
   const updateField = (field: keyof LoginData, value: string) => {
     setFormData((previous) => ({ ...previous, [field]: value }));
@@ -73,14 +104,21 @@ export function Login() {
         return;
       }
 
-      if (data?.user?.isBlocked) {
+      if (!data?.user) {
+        toast.error("Unable to retrieve your account information.");
+        return;
+      }
+
+      if (data.user.isBlocked) {
         await signOut();
         toast.error("Your account is blocked. Please contact support.");
         return;
       }
 
       toast.success("Welcome back to CareSync!");
-      router.push("/");
+
+      router.replace(getDashboardPath(data.user.role as UserRole));
+      router.refresh();
     } catch {
       toast.error("Something went wrong. Please try again.");
     } finally {
@@ -88,10 +126,24 @@ export function Login() {
     }
   };
 
+  // Prevent the login form from appearing while checking authentication.
+  if (isPending || session?.user) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-background">
+        <div className="flex flex-col items-center gap-3">
+          <div className="size-8 animate-spin rounded-full border-2 border-brand/20 border-t-brand" />
+          <p className="text-sm text-muted-foreground">
+            Checking your account...
+          </p>
+        </div>
+      </main>
+    );
+  }
+
   return (
     <main className="relative min-h-screen overflow-hidden bg-[#F7FAFF] px-4 pb-16 pt-28 sm:px-6 lg:pt-32">
       <div className="pointer-events-none absolute inset-0 overflow-hidden">
-        <div className="absolute -left-32 top-40 size-80 rounded-full bg-brand/15 dark:bg-brand/10 blur-3xl" />
+        <div className="absolute -left-32 top-40 size-80 rounded-full bg-brand/15 blur-3xl dark:bg-brand/10" />
         <div className="absolute -right-32 top-72 size-96 rounded-full bg-teal-200/25 blur-3xl" />
         <div className="absolute bottom-0 left-1/3 size-72 rounded-full bg-blue-100/40 blur-3xl" />
       </div>
@@ -105,7 +157,7 @@ export function Login() {
           transition={{ duration: 0.65, ease: "easeOut" }}
           className="mx-auto flex h-full w-full max-w-xl flex-col"
         >
-          <div className="flex h-full flex-col rounded-8 border border-line/80 bg-card p-6 shadow-xl shadow-brand/5 sm:p-8 rounded-xl">
+          <div className="flex h-full flex-col rounded-xl border border-line/80 bg-card p-6 shadow-xl shadow-brand/5 sm:p-8">
             <div className="mb-8 text-center lg:text-left">
               <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-line-brand bg-card px-4 py-2 text-xs font-semibold text-brand shadow-sm">
                 <HeartPulse className="size-4" />
@@ -142,7 +194,7 @@ export function Login() {
                     className="h-12 rounded-xl border-line pl-11 pr-10 focus-visible:border-brand focus-visible:ring-[#0875F9]/20"
                   />
 
-                  {formData.email.length > 0 ? (
+                  {formData.email.length > 0 && (
                     <div className="absolute right-3.5 top-1/2 -translate-y-1/2">
                       {emailValid ? (
                         <CheckCircle2 className="size-4 text-teal-500" />
@@ -150,12 +202,14 @@ export function Login() {
                         <X className="size-4 text-rose-400" />
                       )}
                     </div>
-                  ) : null}
+                  )}
                 </div>
 
-                {touched.email && !emailValid ? (
-                  <p className="text-xs text-rose-500">Please enter a valid email address.</p>
-                ) : null}
+                {touched.email && !emailValid && (
+                  <p className="text-xs text-rose-500">
+                    Please enter a valid email address.
+                  </p>
+                )}
               </div>
 
               <div className="space-y-2">
@@ -193,15 +247,19 @@ export function Login() {
                     aria-label={showPassword ? "Hide password" : "Show password"}
                     className="absolute right-3.5 top-1/2 -translate-y-1/2 text-muted-foreground/80 transition-colors hover:text-brand"
                   >
-                    {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                    {showPassword ? (
+                      <EyeOff className="size-4" />
+                    ) : (
+                      <Eye className="size-4" />
+                    )}
                   </button>
                 </div>
 
-                {touched.password && !passwordValid ? (
+                {touched.password && !passwordValid && (
                   <p className="text-xs text-rose-500">
                     Password must contain at least 8 characters.
                   </p>
-                ) : null}
+                )}
               </div>
 
               <div className="flex items-center gap-2">
@@ -210,7 +268,7 @@ export function Login() {
                   name="remember"
                   checked={rememberMe}
                   onCheckedChange={(checked) => setRememberMe(checked === true)}
-                  className="size-4 border-line data-[checked]:border-brand data-[checked]:bg-brand"
+                  className="size-4 border-line data-checked:border-brand data-checked:bg-brand"
                 />
 
                 <Label

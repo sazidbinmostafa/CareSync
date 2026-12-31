@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
@@ -19,7 +19,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
-import { signUp } from "@/lib/auth-client";
+import { signUp, useSession } from "@/lib/auth-client";
 import { RegisterBrandPanel } from "@/components/auth/register-brand-panel";
 import {
   passwordRules,
@@ -32,8 +32,23 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
+function getDashboardPath(role?: string): string {
+  switch (role) {
+    case "admin":
+      return "/dashboard/admin";
+    case "operator":
+      return "/dashboard/operator";
+    case "patient":
+      return "/dashboard/patient";
+    default:
+      return "/";
+  }
+}
+
 export function Register() {
   const router = useRouter();
+  const { data: session, isPending } = useSession();
+
   const [role, setRole] = useState<UserRole>("patient");
   const [formData, setFormData] = useState<RegisterFormData>({
     name: "",
@@ -46,6 +61,18 @@ export function Register() {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [touched, setTouched] = useState<Record<string, boolean>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // Redirect users who already have an active session.
+  useEffect(() => {
+    if (isPending || !session?.user) return;
+
+    if (session.user.isBlocked) {
+      router.replace("/account-blocked");
+      return;
+    }
+
+    router.replace(getDashboardPath(session.user.role as UserRole));
+  }, [isPending, session, router]);
 
   const updateField = (field: keyof RegisterFormData, value: string) => {
     setFormData((previous) => ({ ...previous, [field]: value }));
@@ -101,7 +128,9 @@ export function Register() {
       });
 
       if (error) {
-        toast.error(error.message || "Unable to create your account. Please try again.");
+        toast.error(
+          error.message || "Unable to create your account. Please try again.",
+        );
         return;
       }
 
@@ -111,7 +140,9 @@ export function Register() {
       }
 
       toast.success("Your CareSync account has been created!");
-      router.push("/");
+
+      router.replace(getDashboardPath(data.user.role as UserRole));
+      router.refresh();
     } catch {
       toast.error("Something went wrong. Please try again.");
     } finally {
@@ -119,10 +150,24 @@ export function Register() {
     }
   };
 
+  // Prevent registration form from appearing during session verification.
+  if (isPending || session?.user) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-background">
+        <div className="flex flex-col items-center gap-3">
+          <div className="size-8 animate-spin rounded-full border-2 border-brand/20 border-t-brand" />
+          <p className="text-sm text-muted-foreground">
+            Checking your account...
+          </p>
+        </div>
+      </main>
+    );
+  }
+
   return (
     <main className="relative min-h-screen overflow-hidden bg-[#F7FAFF] px-4 pb-16 pt-28 sm:px-6 lg:pt-32">
       <div className="pointer-events-none absolute inset-0 overflow-hidden">
-        <div className="absolute -left-32 top-40 size-80 rounded-full bg-brand/15 dark:bg-brand/10 blur-3xl" />
+        <div className="absolute -left-32 top-40 size-80 rounded-full bg-brand/15 blur-3xl dark:bg-brand/10" />
         <div className="absolute -right-32 top-72 size-96 rounded-full bg-teal-200/25 blur-3xl" />
         <div className="absolute bottom-0 left-1/3 size-72 rounded-full bg-blue-100/40 blur-3xl" />
       </div>
@@ -136,7 +181,7 @@ export function Register() {
           transition={{ duration: 0.65, ease: "easeOut" }}
           className="mx-auto flex h-full w-full max-w-xl flex-col"
         >
-          <div className="flex h-full flex-col rounded-8 border border-line/80 bg-card p-6 shadow-xl shadow-brand/5 sm:p-8 rounded-xl">
+          <div className="flex h-full flex-col rounded-xl border border-line/80 bg-card p-6 shadow-xl shadow-brand/5 sm:p-8">
             <div className="mb-8 text-center lg:text-left">
               <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-line-brand bg-card px-4 py-2 text-xs font-semibold text-brand shadow-sm">
                 <HeartPulse className="size-4" />
@@ -190,7 +235,7 @@ export function Register() {
                           </div>
 
                           <AnimatePresence>
-                            {selected ? (
+                            {selected && (
                               <motion.div
                                 initial={{ scale: 0, rotate: -45 }}
                                 animate={{ scale: 1, rotate: 0 }}
@@ -199,19 +244,23 @@ export function Register() {
                               >
                                 <Check className="h-4 w-4" />
                               </motion.div>
-                            ) : null}
+                            )}
                           </AnimatePresence>
                         </div>
 
-                        <p className="mt-3 text-sm font-bold text-ink">{item.title}</p>
-                        <p className="mt-1 text-xs leading-5 text-muted-foreground">{item.description}</p>
+                        <p className="mt-3 text-sm font-bold text-ink">
+                          {item.title}
+                        </p>
+                        <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                          {item.description}
+                        </p>
                       </motion.button>
                     );
                   })}
                 </div>
 
                 <AnimatePresence mode="wait">
-                  {role === "operator" ? (
+                  {role === "operator" && (
                     <motion.p
                       key="operator-note"
                       initial={{ opacity: 0, height: 0 }}
@@ -219,10 +268,10 @@ export function Register() {
                       exit={{ opacity: 0, height: 0 }}
                       className="overflow-hidden rounded-xl bg-teal-soft px-4 py-3 text-xs leading-5 text-teal-800"
                     >
-                      Professional accounts require administrator verification before accessing
-                      doctor-related features.
+                      Professional accounts require administrator verification
+                      before accessing doctor-related features.
                     </motion.p>
-                  ) : null}
+                  )}
                 </AnimatePresence>
               </div>
 
@@ -245,7 +294,7 @@ export function Register() {
                     className="h-12 rounded-xl border-line pl-11 pr-10 focus-visible:border-brand focus-visible:ring-[#0875F9]/20"
                   />
 
-                  {formData.name.length > 0 ? (
+                  {formData.name.length > 0 && (
                     <div className="absolute right-3.5 top-1/2 -translate-y-1/2">
                       {nameValid ? (
                         <CheckCircle2 className="size-4 text-teal-500" />
@@ -253,12 +302,14 @@ export function Register() {
                         <X className="size-4 text-rose-400" />
                       )}
                     </div>
-                  ) : null}
+                  )}
                 </div>
 
-                {touched.name && !nameValid ? (
-                  <p className="text-xs text-rose-500">Please enter at least 2 characters.</p>
-                ) : null}
+                {touched.name && !nameValid && (
+                  <p className="text-xs text-rose-500">
+                    Please enter at least 2 characters.
+                  </p>
+                )}
               </div>
 
               <div className="space-y-2">
@@ -281,7 +332,7 @@ export function Register() {
                     className="h-12 rounded-xl border-line pl-11 pr-10 focus-visible:border-brand focus-visible:ring-[#0875F9]/20"
                   />
 
-                  {formData.email.length > 0 ? (
+                  {formData.email.length > 0 && (
                     <div className="absolute right-3.5 top-1/2 -translate-y-1/2">
                       {emailValid ? (
                         <CheckCircle2 className="size-4 text-teal-500" />
@@ -289,12 +340,14 @@ export function Register() {
                         <X className="size-4 text-rose-400" />
                       )}
                     </div>
-                  ) : null}
+                  )}
                 </div>
 
-                {touched.email && !emailValid ? (
-                  <p className="text-xs text-rose-500">Please enter a valid email address.</p>
-                ) : null}
+                {touched.email && !emailValid && (
+                  <p className="text-xs text-rose-500">
+                    Please enter a valid email address.
+                  </p>
+                )}
               </div>
 
               <div className="space-y-2">
@@ -328,7 +381,7 @@ export function Register() {
                 </div>
 
                 <AnimatePresence>
-                  {formData.password.length > 0 ? (
+                  {formData.password.length > 0 && (
                     <motion.div
                       initial={{ opacity: 0, height: 0 }}
                       animate={{ opacity: 1, height: "auto" }}
@@ -336,7 +389,9 @@ export function Register() {
                       className="overflow-hidden pt-2"
                     >
                       <div className="mb-2 flex items-center justify-between">
-                        <span className="text-xs font-medium text-muted-foreground">Password strength</span>
+                        <span className="text-xs font-medium text-muted-foreground">
+                          Password strength
+                        </span>
                         <span className={`text-xs font-semibold ${strengthColor}`}>
                           {strengthLabel}
                         </span>
@@ -368,7 +423,9 @@ export function Register() {
 
                             <span
                               className={`text-[11px] ${
-                                passwordChecks[index] ? "text-teal-ink" : "text-muted-foreground/80"
+                                passwordChecks[index]
+                                  ? "text-teal-ink"
+                                  : "text-muted-foreground/80"
                               }`}
                             >
                               {rule.label}
@@ -377,14 +434,14 @@ export function Register() {
                         ))}
                       </div>
                     </motion.div>
-                  ) : null}
+                  )}
                 </AnimatePresence>
 
-                {touched.password && !passwordValid ? (
+                {touched.password && !passwordValid && (
                   <p className="text-xs text-rose-500">
                     Your password must meet all four requirements.
                   </p>
-                ) : null}
+                )}
               </div>
 
               <div className="space-y-2">
@@ -411,15 +468,21 @@ export function Register() {
                     type="button"
                     onClick={() => setShowConfirmPassword((previous) => !previous)}
                     aria-label={
-                      showConfirmPassword ? "Hide confirm password" : "Show confirm password"
+                      showConfirmPassword
+                        ? "Hide confirm password"
+                        : "Show confirm password"
                     }
                     className="absolute right-3.5 top-1/2 -translate-y-1/2 text-muted-foreground/80 transition-colors hover:text-brand"
                   >
-                    {showConfirmPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                    {showConfirmPassword ? (
+                      <EyeOff className="size-4" />
+                    ) : (
+                      <Eye className="size-4" />
+                    )}
                   </button>
                 </div>
 
-                {formData.confirmPassword.length > 0 ? (
+                {formData.confirmPassword.length > 0 && (
                   <p
                     className={`flex items-center gap-1.5 text-xs ${
                       passwordsMatch ? "text-teal-ink" : "text-rose-500"
@@ -430,13 +493,17 @@ export function Register() {
                     ) : (
                       <X className="size-3.5" />
                     )}
-                    {passwordsMatch ? "Passwords match" : "Passwords do not match"}
+                    {passwordsMatch
+                      ? "Passwords match"
+                      : "Passwords do not match"}
                   </p>
-                ) : null}
+                )}
 
-                {touched.confirmPassword && !passwordsMatch ? (
-                  <p className="text-xs text-rose-500">Please confirm your password correctly.</p>
-                ) : null}
+                {touched.confirmPassword && !passwordsMatch && (
+                  <p className="text-xs text-rose-500">
+                    Please confirm your password correctly.
+                  </p>
+                )}
               </div>
 
               <p className="text-xs leading-6 text-muted-foreground">
